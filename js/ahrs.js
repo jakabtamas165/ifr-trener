@@ -17,9 +17,9 @@ export class AxisFinder {
   reset(g) { this.g0 = g; this.q = { spec: g, xyz: g }; this.t = 0; }
   get progress() { return this.pick ? 1 : Math.min(0.95, this.move / 60); }
 }
-export const DAMP = { gyors: 0.07, normál: 0.2, erős: 0.35 };
+export const DAMP = { light: 0.07, normal: 0.2, strong: 0.35 };
 export class Ahrs {
-  constructor(tau = DAMP.normál) { this.tau = tau; this.reset(); }
+  constructor(tau = DAMP.normal) { this.tau = tau; this.reset(); }
   reset() { this.u = null; this.b = [0, 0, 0]; this.f = [0, 0, G]; this.w = [0, 0, 0]; this.t = null; this.age = 0; this.up = null; this.fwd = null; this.moved = false; this.gps = null; this.acc = null; this.n = 0; this.s1 = this.s2 = null; this.sl = 0; }
   // ha a gép gyorsul vagy fordul, a gyorsulásmérő "lefelé"-je hazudik: ezt a GPS-ből ismert gyorsulással javítjuk
   setGps(gs, dGs, trkRate, t) { this.gps = { gs, dGs, w: trkRate, t }; }
@@ -44,7 +44,7 @@ export class Ahrs {
     this.fwd = unit(f); this.moved = false; this.gap = false; this.acc = null; this.n = 0; this.off = 0; return true;
   }
   out(now) {
-    if (!this.u || now - this.t > 0.6) return { ok: false, why: 'NINCS GIRÓ' }; if (!this.up) return { ok: false, why: 'KIEGYENLÍTÉS KELL' }; if (this.moved || this.gap) return { ok: false, why: 'ÚJRA KIEGYENLÍTENI' };
+    if (!this.u || now - this.t > 0.6) return { ok: false, why: 'NO GYRO' }; if (!this.up) return { ok: false, why: 'ALIGN REQUIRED' }; if (this.moved || this.gap) return { ok: false, why: 'RE-ALIGN' };
     const r = cross(this.fwd, this.up), u = this.s2; return { ok: true, pitch: Math.asin(clamp(dot(u, this.fwd), -1, 1)) / D, bank: Math.atan2(-dot(u, r), dot(u, this.up)) / D, slip: clamp(this.sl, -0.4, 0.4), turn: this.tn ?? 0 };
   }
 }
@@ -53,8 +53,8 @@ export class Motion {
   constructor(ahrs, saved) { this.a = ahrs; this.find = new AxisFinder(); if (saved?.map) this.find.pick = saved.map; this.sign = saved?.sign ?? 0; this.on = false; this.hits = 0; this.err = null; this.votes = 0; }
   static get supported() { return typeof DeviceMotionEvent !== 'undefined'; }
   async start() {
-    if (this.on) return true; if (!Motion.supported) { this.err = 'Ez az eszköz nem ad mozgásadatot.'; return false; }
-    try { if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') this.err = 'Nincs engedély a mozgásérzékelőre.'; if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission().catch(() => {}); } catch { this.err = 'Nyomd meg a Szenzor engedélyezése gombot.'; if (typeof DeviceMotionEvent.requestPermission === 'function' && !Motion.free) { Motion.free = true; return false; } }
+    if (this.on) return true; if (!Motion.supported) { this.err = 'This device provides no motion data.'; return false; }
+    try { if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') this.err = 'Motion sensor permission denied.'; if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission().catch(() => {}); } catch { this.err = 'Tap Enable sensor.'; if (typeof DeviceMotionEvent.requestPermission === 'function' && !Motion.free) { Motion.free = true; return false; } }
     this.h = e => this.ev(e); this.o = e => { if (e.beta != null) { const b = e.beta * D, c = e.gamma * D; this.ori = [-Math.cos(b) * Math.sin(c), Math.sin(b), Math.cos(b) * Math.cos(c)]; } }; addEventListener('devicemotion', this.h); addEventListener('deviceorientation', this.o); this.on = true; return true;
   }
   stop() { if (this.on) { removeEventListener('devicemotion', this.h); removeEventListener('deviceorientation', this.o); } this.on = false; }

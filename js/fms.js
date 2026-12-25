@@ -23,7 +23,7 @@ export class FMS {
   startHold(l, pos) {
     const e = pos ? n180(pos.trk - l.hold.crs) : 0, s = l.hold.dir === 'R' ? 1 : -1, x = e * s;
     // ICAO szektorok a belépő track alapján
-    this.hold = { ph: 'OUT', t: 0, entry: Math.abs(e) <= 70 || (x > 0 && x <= 110) || (x < 0 && x >= -70) ? 'direkt' : (x < 0 ? 'párhuzamos' : 'offset'), n: 0 };
+    this.hold = { ph: 'OUT', t: 0, entry: Math.abs(e) <= 70 || (x > 0 && x <= 110) || (x < 0 && x >= -70) ? 'direct' : (x < 0 ? 'parallel' : 'offset'), n: 0 };
   }
   next(pos) { const l = this.leg; if (l?.role === 'MAPt') { this.susp = true; return; } if (this.i < this.legs.length - 1) this.activate(this.i + 1, pos); }
   // Teljes kitérések: LPV és LNAV/VNAV: 105 m a küszöbnél, onnan szögben nyílik, legfeljebb 0,3 NM; LNAV: 2 fok, legalább 350 láb, legfeljebb 0,3 NM.
@@ -69,7 +69,7 @@ export class FMS {
     const conv = this.app?.conv, fin = l.role === 'MAPt' || l.role === 'FAF';
     if (conv && fin) { // ILS, LOC, VOR: csak a helyesen beállított NAV1 vezet
       const f = this.finalInfo(pos), c = this.nav?.check(this.app, pos); o.fin = f; o.mode = conv === 'ILS' ? 'LOC' : 'VOR'; o.radio = true;
-      if (!c || !c.ok) { o.navErr = c ? c.errs : ['NAV1 NINCS']; o.valid = false; o.half = NM; o.cdi = 0; return; }
+      if (!c || !c.ok) { o.navErr = c ? c.errs : ['NO NAV1']; o.valid = false; o.half = NM; o.cdi = 0; return; }
       o.crs = l.role === 'MAPt' || Math.abs(n180(o.crs - f.crs)) < 15 ? f.crs : o.crs; o.xtk = Math.sin(c.x.ang * D) * c.x.d; if (conv === 'VOR' && c.x.d < 1000) o.cone = true; if (o.cone) o.xtk = f.xtk;
       o.full = c.x.full; o.half = Math.max(Math.sin(c.x.full * D) * c.x.d, 30); o.cdi = o.cone ? 0 : c.x.cdi; o.dme = c.x.dme; o.st = c.x.id; return;
     }

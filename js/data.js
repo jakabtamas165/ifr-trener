@@ -80,7 +80,7 @@ const app = (rwy, name, fas, minima, trans, common, hold, missedText) => ({ type
 
 export const AIRPORTS = {
   LHBP: { name: 'Budapest Liszt Ferenc', lat: dms('472622'), lon: dms('191543'), elev: 496, var: 5, freq: 'APP 122.980, TWR 118.715, ATIS 132.380',
-    note: 'Gyakorlórepülést 1–3 nappal előre kell kérni (AOCC, +36 1 296 7421), aznap a toronnyal is egyeztetni kell (+36 1 293 4600). Csak 31-es irányban, a 31R pályán engedélyezhető, 13-as irányban nem.',
+    note: 'Training flights must be requested 1–3 days in advance (AOCC, +36 1 296 7421) and coordinated with the tower on the day (+36 1 293 4600). Only direction 31, runway 31R can be approved, not direction 13.',
     rwys: [['13L', '31R'], ['13R', '31L']],
     apps: [
       app('31R', 'RNP Z 31R', F('472522.6200 191737.8800', '472644.5930 191525.4275', 126.9, 49.2, 3.0, '10 10 02 08 0C 5F D0 00 02 31 33 05 78 0A 5A 14 B0 AF 47 08 AD 1A 6A 80 02 37 F5 FB 2C 81 2C 01 64 07 C8 AF 17 43 EB 2D'),
@@ -96,7 +96,7 @@ export const AIRPORTS = {
         TF,RW31R,MAPt,O,312.4,6.4,,
         TF,BP863,MATF,O,312.3,3.9,,185
         DF,TPS,MAHF,R,,,@3000,185`, { fix: 'TPS', crs: 251, dir: 'L', min: 1, alt: 3000 },
-        'Emelkedj BP863-ig, jobbra direkt TPS, emelkedés 3000-re, várakozás a TPS fölött 3000-en. Max 185 KIAS.'),
+        'Climb to BP863, turn right direct TPS, climb to 3000, hold over TPS at 3000. Max 185 KIAS.'),
       { ...app('31R', 'RNP Y 31R', F('472522.6200 191737.8800', '472644.5930 191525.4275', 126.9, 49.2, 3.0, null),
         { A: [null, null, 1300], B: [null, null, 1300], C: [null, null, 1300] },
         { BEREV: L(`IF,BEREV,IAF,,,,+3000,180
@@ -108,8 +108,8 @@ export const AIRPORTS = {
         `TF,RW31R,MAPt,O,312.4,4.2,,
         TF,BP863,MATF,O,312.3,3.9,,
         DF,TPS,MAHF,R,,,@3000,185`, { fix: 'TPS', crs: 251, dir: 'L', min: 1, alt: 3000 },
-        'Emelkedj BP863-ig, jobbra direkt TPS, emelkedés 3000-re, várakozás a TPS fölött 3000-en. Max 185 KIAS.'),
-        adv: true, info: 'Csak LNAV, vizuális befejezéssel: VMC, 1500 láb AGL felhőalap és 5 km látás kell hozzá. A függőleges jelzés tájékoztató.' },
+        'Climb to BP863, turn right direct TPS, climb to 3000, hold over TPS at 3000. Max 185 KIAS.'),
+        adv: true, info: 'LNAV only, with visual completion: requires VMC, 1500 ft AGL ceiling and 5 km visibility. Vertical indication is advisory.' },
       app('31L', 'RNP 31L', F('472549.7100 191500.8900', '472655.6755 191314.1980', 136.7, 49.2, 3.0, '10 10 02 08 0C DF 00 00 01 31 33 05 1C DE 5A 14 34 E5 42 08 0F 1B 5B 03 02 78 BE FC 2C 81 2C 01 64 02 C8 AF 7A 70 EE 20'),
         { A: [817, 817, 910], B: [829, 829, 910], C: [837, 848, 910] },
         { FUTNA: L(`IF,FUTNA,IAF,,,,+5000,
@@ -122,7 +122,7 @@ export const AIRPORTS = {
         `TF,BP854,FAF,,312.4,6.7,@2500,
         TF,RW31L,MAPt,O,312.4,6.3,,
         TF,HDG307,MATF,O,,,@3000,`, null,
-        'Emelkedj pályairányon (307°) 3000-re, utána radarvektor várható.'),
+        'Climb on runway track (307°) to 3000, then expect radar vectors.'),
       app('13L', 'RNP 13L', F('472643.5200 191527.1800', '472521.5520 191739.6190', 151.3, 49.2, 3.0, '10 10 02 08 0C CD 00 00 01 33 31 05 80 82 5C 14 98 B2 43 08 A1 1B A0 7F FD AE 0A 04 2C 81 2C 01 64 07 C8 AF B7 29 71 10'),
         { A: [662, 795, 870], B: [674, 807, 880], C: [682, 815, 900] },
         { GIFRA: L(`IF,GIFRA,IAF,,,,+6000,
@@ -136,7 +136,7 @@ export const AIRPORTS = {
         TF,RW13L,MAPt,O,132.4,9.3,,
         TF,BP763,MATF,O,132.4,3.9,,185
         DF,TPS,MAHF,L,,,@3000,185`, { fix: 'TPS', crs: 251, dir: 'L', min: 1, alt: 3000 },
-        'Emelkedj BP763-ig, balra direkt TPS, emelkedés 3000-re, várakozás a TPS fölött 3000-en. Max 185 KIAS.'),
+        'Climb to BP763, turn left direct TPS, climb to 3000, hold over TPS at 3000. Max 185 KIAS.'),
       app('13R', 'RNP 13R', F('472655.3400 191314.7300', '472547.9550 191503.7180', 136.6, 49.2, 3.0, '10 10 02 08 0C 4D 00 00 02 33 31 05 D8 DE 5C 14 D4 A7 3F 08 0E 1B 8E F1 FD 78 53 03 2C 81 2C 01 64 0B C8 AF C3 C6 1F 72'),
         { A: [676, 725, 960], B: [688, 737, 960], C: [697, 746, 960] },
         { TORAZ: L(`IF,TORAZ,IAF,,,,+6000,
@@ -150,10 +150,10 @@ export const AIRPORTS = {
         TF,RW13R,MAPt,O,132.3,9.4,,
         TF,BP753,MATF,O,132.4,3.9,,
         TF,HDG160,,O,,,@3000,`, null,
-        'Emelkedj BP753-ig, jobbra 160° irányra, emelkedés 3000-re, utána radarvektor várható.'),
+        'Climb to BP753, turn right heading 160°, climb to 3000, then expect radar vectors.'),
     ], sids: [], stars: [] },
   LHDC: { name: 'Debrecen', lat: dms('472920'), lon: dms('213655'), elev: 361, var: 6, freq: 'Debrecen Info 125.910',
-    note: 'Gyakorlórepülés csak előzetes egyeztetéssel: reptér (OPS) és AFIS. Körözés ÉNy-ra tilos.',
+    note: 'Training flights only by prior arrangement with the airport (OPS) and AFIS. Circling NW is prohibited.',
     rwys: [['04R', '22L']],
     apps: [
       app('04R', 'RNP 04R', F('472853.0100 213610.8700', '472947.3095 213739.4325', 108.2, 55, 3.4, '10 03 04 08 0C 44 00 00 01 34 30 05 24 76 60 14 EC 60 45 09 D4 19 37 A8 01 E5 B3 02 26 02 54 01 64 00 C8 AF 58 36 6F 30'),
@@ -166,7 +166,7 @@ export const AIRPORTS = {
         TF,DC022,MAPt,O,047.8,5.8,,
         TF,DC034,MATF,O,047.9,9.1,+1700,220
         DF,DC001,MAHF,R,,,@4000,220`, { fix: 'DC001', crs: 38, dir: 'R', min: 1, alt: 4000 },
-        'Egyenesen emelkedj 4000-re. DC034-nél legalább 1700, majd jobbra direkt DC001, várakozás 4000-en.'),
+        'Climb straight ahead to 4000. DC034 at or above 1700, then turn right direct DC001, hold at 4000.'),
       app('22L', 'RNP 22L', F('472940.7420 213728.8520', '472852.9925 213610.7885', 109.8, 49.2, 3.0, '10 03 04 08 0C D6 00 00 01 32 32 05 0C EB 61 14 28 C2 47 09 E4 19 F5 8A FE 21 9E FD 2C 81 2C 01 64 00 C8 FA E3 55 64 04'),
         { A: [595, 651, 790], B: [607, 663, 790], C: [615, 671, 790] }, { DC001: [] },
         `IF,DC001,IAF,,,,@5000,220
@@ -176,7 +176,7 @@ export const AIRPORTS = {
         TF,DC005,MAPt,O,228.0,5.0,,
         TF,DC006,MATF,O,227.8,9.7,+2000,220
         DF,DC001,MAHF,L,,,@4000,220`, { fix: 'DC001', crs: 38, dir: 'R', min: 1, alt: 4000 },
-        'Egyenesen emelkedj 4000-re. DC006-nál legalább 2000, majd balra direkt DC001, várakozás 4000-en.'),
+        'Climb straight ahead to 4000. DC006 at or above 2000, then turn left direct DC001, hold at 4000.'),
     ],
     sids: [
       { rwy: '04R', name: 'PERIT7D', pdg: 5.9, legs: L(`CF,DC008,,O,,,-3000,
@@ -214,7 +214,7 @@ export const AIRPORTS = {
         TF,DC018,,,278,5.7,,250
         TF,DC001,,,018,7.8,+5000,250`) },
     ] },
-  LHPR: { name: 'Győr-Pér', lat: dms('473742'), lon: dms('174818'), elev: 426, var: 5.4, freq: 'Pér Information 129.910', note: 'A PR014 várakozásba párhuzamos és offset belépés tilos.', rwys: [['11', '29']],
+  LHPR: { name: 'Győr-Pér', lat: dms('473742'), lon: dms('174818'), elev: 426, var: 5.4, freq: 'Pér Information 129.910', note: 'Parallel and offset entries to the PR014 hold are prohibited.', rwys: [['11', '29']],
     apps: [
       app('11', 'RNP 11', F('473758.3400 174735.6300', '473726.0200 174900.3000', 126.5, 50, 3.0, '10 12 10 08 0C 0B 00 00 01 31 31 05 88 1A 71 14 9C D2 A2 07 AC 1A 80 03 FF 7C 95 02 F4 01 2C 01 64 00 C8 FA EE 41 C1 02'),
         { A: [639, 664, 820], B: [651, 673, 820], C: [659, 682, 820] }, { GYR: [] },
@@ -229,7 +229,7 @@ export const AIRPORTS = {
         TF,RW11,MAPt,O,119.5,5.1,,
         TF,PR022,MATF,,119.5,4.8,,210
         TF,PR014,MAHF,L,069.7,7.7,+2000,210`, { fix: 'PR014', crs: 95.2, dir: 'R', min: 1, alt: 2000 },
-        'Emelkedj PR022-ig, balra PR014, várakozás legalább 2000-en. Max 210 KIAS.'),
+        'Climb to PR022, turn left to PR014, hold at or above 2000. Max 210 KIAS.'),
       app('29', 'RNP 29', F('473726.0200 174900.3000', '473758.3400 174735.6300', 129.8, 56.1, 3.0, '10 12 10 08 0C 1D 00 00 01 39 32 05 08 1E 70 14 18 68 A5 07 CD 1A 80 FC 00 84 6A FD 56 81 2C 01 64 00 C8 AF 6C 80 8E B4'),
         { A: [637, 653, 790], B: [649, 664, 790], C: [658, 679, 790] }, { GYR: [] },
         `IF,GYR,IAF,,,,-9000,240
@@ -240,7 +240,7 @@ export const AIRPORTS = {
         TF,PR025,MATF,O,299.4,3.0,,185
         DF,PR026,MATF,L,,,+3300,210
         TF,PR014,MAHF,R,095.2,6.0,+4000,210`, { fix: 'PR014', crs: 95.2, dir: 'R', min: 1, alt: 4000 },
-        'Emelkedj PR025-ig, balra direkt PR026 legalább 3300, tovább PR014, várakozás legalább 4000-en. Max 185, majd 210 KIAS.'),
+        'Climb to PR025, turn left direct PR026 at or above 3300, continue to PR014, hold at or above 4000. Max 185, then 210 KIAS.'),
     ], sids: [], stars: [] },
   LHSM: { name: 'Hévíz-Balaton', lat: dms('464111'), lon: dms('170932'), elev: 408, var: 5, freq: 'Balaton Info 134.585', note: '', rwys: [['16', '34']],
     apps: [
@@ -253,7 +253,7 @@ export const AIRPORTS = {
         TF,SM005,MAPt,O,165.3,3.9,,
         TF,SM006,MATF,O,165.4,9.5,+1800,210
         DF,SM001,MAHF,R,,,+4000,210`, { fix: 'SM001', crs: 345, dir: 'L', min: 1, alt: 4000 },
-        'Emelkedj SM006-ig legalább 1800-ra, jobbra direkt SM001, várakozás legalább 4000-en. Max 210 KIAS.'),
+        'Climb to SM006 at or above 1800, turn right direct SM001, hold at or above 4000. Max 210 KIAS.'),
       app('34', 'RNP 34', F('464031.8170 170947.4020', '464150.1430 170917.6120', 121.5, 50, 3.0, '10 0D 13 08 0C 22 00 00 02 34 33 05 92 EC 07 14 14 9A 5D 07 8B 1A EC 63 02 44 17 FF F4 01 2C 01 64 00 C8 FA 9C 0D 12 1F'),
         { A: [625, 661, 790], B: [637, 673, 790], C: [645, 682, 790] }, { SM007: [] },
         `IF,SM007,IAF,,,,+4000,210
@@ -263,7 +263,7 @@ export const AIRPORTS = {
         TF,SM011,MAPt,O,345.3,3.9,,
         TF,SM012,MATF,O,345.3,8.2,+1700,210
         DF,SM007,MAHF,L,,,+4000,210`, { fix: 'SM007', crs: 165, dir: 'R', min: 1, alt: 4000 },
-        'Emelkedj SM012-ig legalább 1700-ra, balra direkt SM007, várakozás legalább 4000-en. Max 210 KIAS.'),
+        'Climb to SM012 at or above 1700, turn left direct SM007, hold at or above 4000. Max 210 KIAS.'),
     ], sids: [], stars: [] },
   LHPP: { name: 'Pécs-Pogány', lat: dms('455921'), lon: dms('181432'), elev: 650, var: 4.7, freq: 'Pogány Information 126.915', note: '', rwys: [['15', '33']],
     apps: [
@@ -278,7 +278,7 @@ export const AIRPORTS = {
         TF,PP006,MATF,O,157.5,6.3,+1500,185
         DF,PP007,MATF,R,,,+3400,185
         TF,PP001,MAHF,,047.6,4.3,@4000,`, { fix: 'PP001', crs: 338, dir: 'L', min: 1, alt: 4000 },
-        'Emelkedj PP006-ig legalább 1500-ra, jobbra direkt PP007 legalább 3400, tovább PP001, várakozás 4000-en. Max 185 KIAS.'),
+        'Climb to PP006 at or above 1500, turn right direct PP007 at or above 3400, continue to PP001, hold at 4000. Max 185 KIAS.'),
       app('33', 'RNP 33', F('455858.7400 181444.9500', '455949.4700 181414.8480', 195.1, 50, 3.0, null),
         { A: [830, 866, 970], B: [842, 878, 970], C: [850, 985, 970] },
         { PP020: L(`IF,PP020,IAF,,,,+3500,210
@@ -290,9 +290,9 @@ export const AIRPORTS = {
         TF,PP013,MATF,O,337.5,3.0,+1100,185
         DF,PP014,,L,,,+3000,185
         TF,PP020,MAHF,,157.5,3.6,+3500,210`, null,
-        'Emelkedj PP013-ig legalább 1100-ra, balra direkt PP014 legalább 3000, tovább PP020 legalább 3500. Max 185 KIAS.'),
+        'Climb to PP013 at or above 1100, turn left direct PP014 at or above 3000, continue to PP020 at or above 3500. Max 185 KIAS.'),
     ], sids: [], stars: [] },
-  LHBC: { name: 'Békéscsaba', lat: dms('464100'), lon: dms('210945'), elev: 286, var: 5.6, freq: 'Békéscsaba Info 123.260', note: 'Körözés a reptértől nyugatra tilos.', rwys: [['17L', '35R']],
+  LHBC: { name: 'Békéscsaba', lat: dms('464100'), lon: dms('210945'), elev: 286, var: 5.6, freq: 'Békéscsaba Info 123.260', note: 'Circling west of the aerodrome is prohibited.', rwys: [['17L', '35R']],
     apps: [
       app('17L', 'RNP 17L', F('464121.1000 210942.1500', '464026.4580 210949.7505', 86.3, 50, 3.0, '10 03 02 08 0C D1 00 00 01 37 31 05 98 6D 09 14 0C E5 14 09 21 19 1C 55 FE 61 3B 00 F4 01 2C 01 64 32 C8 FA 61 91 20 84'),
         { A: [511, 526, 650], B: [523, 539, 650], C: [531, 547, 650] }, { BC001: [] },
@@ -303,7 +303,7 @@ export const AIRPORTS = {
         TF,RW17L,MAPt,O,174.5,4.6,,
         TF,BC011,MATF,O,174.5,9.7,+1700,230
         DF,BC001,MAHF,R,,,@4000,230`, { fix: 'BC001', crs: 27, dir: 'R', min: 1, alt: 4000 },
-        'Emelkedj BC011-ig legalább 1700-ra, jobbra direkt BC001, várakozás 4000-en. Max 230 KIAS.'),
+        'Climb to BC011 at or above 1700, turn right direct BC001, hold at 4000. Max 230 KIAS.'),
       app('35R', 'RNP 35R', F('464039.1900 210947.9800', '464133.8315 210940.3785', 87.1, 50, 3.0, '10 03 02 08 0C 63 00 00 01 35 33 05 2C 26 08 14 98 12 15 09 29 19 E3 AA 01 9D C4 FF F4 01 2C 01 64 32 C8 FA 2F 23 E0 FB'),
         { A: [552, 552, 670], B: [564, 564, 670], C: [573, 573, 670] }, { BC001: [] },
         `IF,BC001,IAF,,,,@4000,230
@@ -314,9 +314,9 @@ export const AIRPORTS = {
         TF,RW35R,MAPt,O,354.5,4.6,,
         TF,BC006,MATF,O,354.5,6.6,+1300,230
         DF,BC001,MAHF,R,,,@4000,230`, { fix: 'BC001', crs: 202, dir: 'L', min: 1, alt: 4000 },
-        'Emelkedj BC006-ig legalább 1300-ra, jobbra direkt BC001, várakozás 4000-en. Max 230 KIAS.'),
+        'Climb to BC006 at or above 1300, turn right direct BC001, hold at 4000. Max 230 KIAS.'),
     ], sids: [], stars: [] },
-  LHNY: { name: 'Nyíregyháza', lat: dms('475902'), lon: dms('214132'), elev: 338, var: 6, freq: 'Nyíregyháza Info 119.410', note: 'Az AIP csak B és C kategóriára közöl minimumot.', rwys: [['18R', '36L']],
+  LHNY: { name: 'Nyíregyháza', lat: dms('475902'), lon: dms('214132'), elev: 338, var: 6, freq: 'Nyíregyháza Info 119.410', note: 'The AIP publishes minima for categories B and C only.', rwys: [['18R', '36L']],
     apps: [
       app('18R', 'RNP Y 18R', F('475918.6500 214132.8800', '475823.7855 214131.0025', 103.0, 40, 3.2, '10 19 0E 08 0C 52 C8 00 02 38 31 05 F4 2C 98 14 A0 34 4F 09 99 19 5F 53 FE 55 F1 FF 90 01 40 01 64 57 C8 FA FE E8 6E 46'),
         { B: [606, 650, 710], C: [615, 658, 710] }, { NYR: [] },
@@ -328,7 +328,7 @@ export const AIRPORTS = {
         TF,RW18,MAPt,O,181.3,5.1,,
         TF,NY180,MATF,O,181.3,7.0,+1300,220
         DF,NYR,MAHF,R,,,+3000,220`, { fix: 'NYR', crs: 144, dir: 'L', min: 1, alt: 3000 },
-        'Emelkedj NY180-ig legalább 1300-ra, jobbra direkt NYR, várakozás legalább 3000-en. Max 220 KIAS.'),
+        'Climb to NY180 at or above 1300, turn right direct NYR, hold at or above 3000. Max 220 KIAS.'),
       app('36L', 'RNP Y 36L', F('475846.2200 214131.7700', '475941.0845 214133.6480', 103.0, 40, 3.2, '10 19 0E 08 0C E4 C8 00 02 36 33 05 98 2F 97 14 F4 2B 4F 09 99 19 A1 AC 01 AC 0E 00 90 01 40 01 64 57 C8 FA 63 17 FA 7A'),
         { B: [613, 770, 880], C: [621, 778, 880] }, { NYR: [] },
         `IF,NYR,IAF,,,,+3000,210
@@ -339,7 +339,7 @@ export const AIRPORTS = {
         TF,RW36,MAPt,O,001.3,5.1,,
         TF,NY360,MATF,O,001.3,7.0,+1300,220
         DF,NYR,MAHF,R,,,+3000,220`, { fix: 'NYR', crs: 144, dir: 'L', min: 1, alt: 3000 },
-        'Emelkedj NY360-ig legalább 1300-ra, jobbra direkt NYR, várakozás legalább 3000-en. Max 220 KIAS.'),
+        'Climb to NY360 at or above 1300, turn right direct NYR, hold at or above 3000. Max 220 KIAS.'),
     ], sids: [], stars: [] },
 };
 for (const [id, a] of Object.entries(AIRPORTS)) { a.id = id; WPT[id] = { id, lat: a.lat, lon: a.lon, apt: true }; }

@@ -3,7 +3,7 @@ export const pAlt = (hPa, qnh) => 145366.45 * (1 - (hPa / qnh) ** 0.190263); // 
 // Élő helyzet: GPS, két fix között továbbszámolva; dőlés és bólintás a giróból (ahrs.js), magasság GPS-ből vagy a telefon barométeréből.
 export class Gps {
   constructor() { this.p = null; this.offset = 0; this.err = null; this.at = 0; this.cal = false; this.hpa = null; this.hpaAt = 0; this.bcorr = 0; this.qnh = 1013; this.dgs = 0; this.w = 0; this.onfix = null; }
-  start() { if (!navigator.geolocation) { this.err = 'Ez az eszköz nem ad GPS-t.'; return; } this.id = navigator.geolocation.watchPosition(g => this.fix(g), e => { this.err = e.code === 1 ? 'Nincs engedély a helymeghatározásra.' : 'Nincs GPS-jel.'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }); }
+  start() { if (!navigator.geolocation) { this.err = 'This device has no GPS.'; return; } this.id = navigator.geolocation.watchPosition(g => this.fix(g), e => { this.err = e.code === 1 ? 'Location permission denied.' : 'No GPS signal.'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }); }
   stop() { if (this.id != null) navigator.geolocation.clearWatch(this.id); this.id = null; this.p = null; this.raw = null; }
   baro(h) { const t = Date.now(), dt = (t - this.hpaAt) / 1000, k = this.hpa == null || dt > 3 ? 1 : clamp(dt / 0.6, 0, 1), old = this.hpa; this.hpa = old == null ? h : old + (h - old) * k; if (old != null && dt > 0 && dt < 3) { const v = (pAlt(this.hpa, 1013.25) - pAlt(old, 1013.25)) / dt * 60; this.bvs = (this.bvs ?? 0) + (v - (this.bvs ?? 0)) * clamp(dt / 1.5, 0, 1); } this.hpaAt = t; }
   get hasBaro() { return this.hpa != null && Date.now() - this.hpaAt < 3000; }

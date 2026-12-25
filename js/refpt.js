@@ -16,5 +16,5 @@ export function withRefs(f, refs) {
 export function checkRef(f, rwy, p) { const r = f.rw.find(x => x[0] === rwy), d = inv({ lat: r[5], lon: r[6] }, p).d; return { d, ok: d < 3000 }; }
 export class Recorder { // legalább 5 mérés, 5 másodperc, álló helyzet, 10 m-nél jobb pontosság
   constructor(done, fail) { this.a = []; this.done = done; this.fail = fail; this.t0 = null; }
-  add(p) { if (p.gs > 3) return this.fail('Állj meg a küszöbön'); this.t0 ??= p.t; if (p.acc <= 10) this.a.push(p); const s = (p.t - this.t0) / 1000; if (this.a.length >= 5 && s >= 5) { let w = 0, la = 0, lo = 0; for (const q of this.a) { const k = 1 / Math.max(q.acc, 1) ** 2; w += k; la += q.lat * k; lo += q.lon * k; } return this.done({ lat: la / w, lon: lo / w, acc: Math.round(Math.min(...this.a.map(q => q.acc))) }); } if (s > 25) this.fail('A GPS most nem elég pontos (10 m kell)'); }
+  add(p) { if (p.gs > 3) return this.fail('Stop on the threshold'); this.t0 ??= p.t; if (p.acc <= 10) this.a.push(p); const s = (p.t - this.t0) / 1000; if (this.a.length >= 5 && s >= 5) { let w = 0, la = 0, lo = 0; for (const q of this.a) { const k = 1 / Math.max(q.acc, 1) ** 2; w += k; la += q.lat * k; lo += q.lon * k; } return this.done({ lat: la / w, lon: lo / w, acc: Math.round(Math.min(...this.a.map(q => q.acc))) }); } if (s > 25) this.fail('GPS not accurate enough (10 m needed)'); }
 }

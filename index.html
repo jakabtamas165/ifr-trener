@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hu"><head><meta charset="utf-8"><title>IFR Tréner</title>
-<meta name="claude:search" content="IFR gyakorló műszerfal Magyarország mind a 72 repülőterével, RNP, ILS, VOR és virtuális RNP megközelítéssel. PFD, mozgó térkép, függőleges profil, eljárásválasztó, szimulátor és értékelés. Csak gyakorlásra, nem navigációs eszköz.">
+<html lang="en"><head><meta charset="utf-8"><title>IFR Trainer</title>
+<meta name="claude:search" content="IFR training panel with all 72 Hungarian aerodromes, RNP, ILS, VOR and virtual RNP approaches. PFD with ETE and ETA, moving map, vertical profile, procedure selection, simulator and scoring. For training only, not a navigation device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0e12"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
-<body><main id="deck"><section id="left"><div id="pfdw"><canvas id="pfd" aria-label="Elsődleges repülési kijelző"></canvas></div><div id="stick" hidden aria-label="Kormány"><i></i></div><div id="bar"></div></section>
+<body><main id="deck"><section id="left"><div id="pfdw"><canvas id="pfd" aria-label="Primary flight display"></canvas></div><div id="stick" hidden aria-label="Yoke"><i></i></div><div id="bar"></div></section>
 <section id="mfd"><header id="status"></header><div id="page"></div><nav id="tabs"></nav></section></main>
-<dialog id="start"><h1>IFR Tréner</h1><p class="warn">Csak gyakorlásra. Nem hitelesített navigációs eszköz. A levegőben a gép saját műszerei a mérvadók, VMC-ben, biztonsági pilótával használd.</p><p id="air"></p><div class="row"><button id="goLive" class="pri">Repülés</button><button id="goSim">Szimulátor</button></div><p class="dim">Repüléshez engedélyezd a helyzetet és a mozgásérzékelőt, rögzítsd a készüléket, és a földön egyenlítsd ki.</p></dialog>
+<dialog id="start"><h1>IFR Trainer</h1><p class="warn">For training only. Not a certified navigation device. In the air the aircraft instruments are primary. Use in VMC with a safety pilot.</p><p id="air"></p><div class="row"><button id="goLive" class="pri">Flight</button><button id="goSim">Simulator</button></div><p class="dim">For flight, allow location and motion sensors, mount the device and align it on the ground.</p></dialog>
 <script type="module" src="js/main.js"></script></body></html>

@@ -27,7 +27,7 @@ export function drawMap(cv, S, M) {
 }
 export const altText = l => l.lo != null && l.lo === l.hi ? '=' + l.lo : l.lo != null && l.hi != null ? l.lo + '–' + l.hi : l.lo != null ? '≥' + l.lo : l.hi != null ? '≤' + l.hi : '';
 function vsd(g, x0, y0, W, H, S, T) {
-  const { p, o, fms } = S; g.fillStyle = '#05080a'; g.fillRect(x0, y0, W, H); g.strokeStyle = '#56616b'; g.lineWidth = 1; g.strokeRect(x0 + .5, y0 + .5, W - 1, H - 1); if (!p || !o?.valid || o.holding) { T('Függőleges profil: nincs aktív szakasz', x0 + W / 2, y0 + H / 2, 13, '#9aa4ae', 'center'); return; }
+  const { p, o, fms } = S; g.fillStyle = '#05080a'; g.fillRect(x0, y0, W, H); g.strokeStyle = '#56616b'; g.lineWidth = 1; g.strokeRect(x0 + .5, y0 + .5, W - 1, H - 1); if (!p || !o?.valid || o.holding) { T('Vertical profile: no active leg', x0 + W / 2, y0 + H / 2, 13, '#9aa4ae', 'center'); return; }
   const L = 52, pts = []; let d = o.dtg, prev = fms.leg; for (let k = fms.i; k < fms.legs.length && pts.length < 6; k++) { const m = fms.legs[k]; if (m.pt === 'HM') break; if (k > fms.i) d += inv(prev, m).d; prev = m; pts.push({ l: m, d, a: m.role === 'MAPt' && fms.app ? fms.app.fas.elev + fms.app.fas.tch : m.lo ?? m.hi }); if (m.role === 'MAPt') break; }
   const D0 = Math.max(4 * NM, Math.min(pts.at(-1).d * 1.06, 22 * NM)), top = Math.max(p.alt, ...pts.filter(q => q.d < D0).map(q => q.a ?? 0)) + 500, X = v => x0 + L + v / D0 * (W - L - 12), base = Math.min(300, p.alt), Y = a => y0 + H - 16 - (a - base) / (top - base) * (H - 34);
   for (let a = Math.ceil(base / 1000) * 1000; a < top; a += 1000) { g.strokeStyle = '#26303a'; g.beginPath(); g.moveTo(X(0), Y(a)); g.lineTo(x0 + W - 12, Y(a)); g.stroke(); T(a, x0 + L - 6, Y(a), 12, '#c9d2da', 'right'); }

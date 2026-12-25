@@ -33,8 +33,8 @@ export class Nav {
   // A növendék beállításai: frekvencia, irány, jelforrás. Amíg hibás, nincs vezetés.
   check(ap, p) {
     const s = STN[ap.nav.st], r = this.r[0], x = this.read(0, p), e = [];
-    if (Math.abs(r.act - s.freq) > 0.001) e.push('NAV1 FREKVENCIA'); else if (x.flag) e.push('NAV1: NINCS JEL');
-    if (Math.abs(n180(r.crs - ap.nav.crs)) > 2) e.push('CRS BEÁLLÍTÁS'); if (this.src !== 'NAV1') e.push('CDI NEM NAV1');
+    if (Math.abs(r.act - s.freq) > 0.001) e.push('NAV1 FREQUENCY'); else if (x.flag) e.push('NAV1: NO SIGNAL');
+    if (Math.abs(n180(r.crs - ap.nav.crs)) > 2) e.push('CRS SETTING'); if (this.src !== 'NAV1') e.push('CDI NOT NAV1');
     return { ok: !e.length, errs: e, x };
   }
 }
