@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>IFR Tréner</title>
+<meta name="claude:search" content="IFR gyakorló műszerfal Magyarország mind a 72 repülőterével, RNP, ILS, VOR és virtuális RNP megközelítéssel. PFD, mozgó térkép, függőleges profil, eljárásválasztó, szimulátor és értékelés. Csak gyakorlásra, nem navigációs eszköz.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0e12"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
+<body><main id="deck"><section id="left"><div id="pfdw"><canvas id="pfd" aria-label="Elsődleges repülési kijelző"></canvas></div><div id="stick" hidden aria-label="Kormány"><i></i></div><div id="bar"></div></section>
+<section id="mfd"><header id="status"></header><div id="page"></div><nav id="tabs"></nav></section></main>
+<dialog id="start"><h1>IFR Tréner</h1><p class="warn">Csak gyakorlásra. Nem hitelesített navigációs eszköz. A levegőben a gép saját műszerei a mérvadók, VMC-ben, biztonsági pilótával használd.</p><p id="air"></p><div class="row"><button id="goLive" class="pri">Repülés</button><button id="goSim">Szimulátor</button></div><p class="dim">Repüléshez engedélyezd a helyzetet és a mozgásérzékelőt, rögzítsd a készüléket, és a földön egyenlítsd ki.</p></dialog>
+<script type="module" src="js/main.js"></script></body></html>
