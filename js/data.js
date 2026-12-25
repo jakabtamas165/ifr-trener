@@ -1,4 +1,4 @@
-import { offset } from './geo.js';
+import { inv, offset } from './geo.js'; import { W2, addRoutes } from './sidstar.js';
 import { FIELDS } from './fields.js'; import { dms } from './dms.js'; import { addConventional } from './conv.js';
 // Forrás: AIP Hungary (HungaroControl), hatályos 2026-11-26. Kézzel átírva a térképek kódtáblájából,
 // a test/data.test.mjs a közölt irányokkal, távolságokkal és FAS adatblokkokkal veti össze.
@@ -68,7 +68,8 @@ const W = {
 };
 export { dms };
 export const WPT = {};
-for (const [id, s] of Object.entries(W)) { const [a, b] = s.split(' '); WPT[id] = { id, lat: dms(a), lon: dms(b) }; }
+for (const k in W2) if (W[k]) throw new Error('kettős pont ' + k);
+for (const [id, s] of Object.entries({ ...W, ...W2 })) { const [a, b] = s.split(' '); WPT[id] = { id, lat: dms(a), lon: dms(b) }; }
 // Irányra emelkedés (VM leg): 10 NM-re kitett segédpont, a folytatás radarvektor
 WPT.HDG307 = { id: 'HDG307', ...offset(WPT.RW31L, 312.4, 18520) }; WPT.HDG160 = { id: 'HDG160', ...offset(WPT.BP753, 165, 18520) };
 
@@ -366,3 +367,8 @@ export const routeLegs = (rows, seg) => rows.map(r => mk(r, seg));
 export const userLeg = w => ({ id: w.id, lat: w.lat, lon: w.lon, pt: 'TF', role: '', fo: false, dir: null, lo: null, hi: null, spd: null, seg: 'ENR' });
 
 addConventional(AIRPORTS, approachLegs);
+addRoutes(AIRPORTS, WPT, offset, inv);
+// STAR + megközelítés: ha a STAR vége az IAF, a pont csak egyszer szerepel
+export function joinStar(star, app) { const s = routeLegs(star.legs, 'STAR'); return [...s, ...(app[0]?.id === s.at(-1).id ? app.slice(1) : app)]; }
+// a STAR végpontjához illő megközelítés: a jelenlegi, ha a pályairány és az átmenet jó, különben az első illő
+export function matchApp(a, star, cur) { const end = star.legs.at(-1)[1]; if (star.direct) return { ap: cur, tr: a.apps[cur].trans[end] ? end : Object.keys(a.apps[cur].trans)[0] }; const ok = i => star.rwy.includes(a.apps[i].rwy), has = i => !!a.apps[i].trans[end], I = a.apps.map((_, i) => i), i = ok(cur) && has(cur) ? cur : I.find(i => ok(i) && has(i) && a.apps[i].rwy === a.apps[cur].rwy) ?? (ok(cur) && !I.some(i => ok(i) && has(i)) ? cur : I.find(i => ok(i) && has(i)) ?? I.find(ok)); return { ap: i, tr: has(i) ? end : Object.keys(a.apps[i].trans)[0] }; }

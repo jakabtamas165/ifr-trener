@@ -13,6 +13,7 @@ export class FMS {
     this.turned = 0; this.lastTrk = null;
     if (direct || l.pt === 'DF' || l.pt === 'IF' || i === 0) { this.from = pos ? { ...pos } : (this.legs[i - 1] || null); this.dynamic = true; }
     else { this.from = this.legs[i - 1]; this.dynamic = false; }
+    if (l.pt === 'CF' && i > 0 && !direct && l.pubBrg != null) { this.from = offset(l, l.pubBrg + 180, Math.max(l.pubNm || 0, 5) * NM); this.dynamic = false; } // közölt irányon a pontra
     if (l.pt === 'HM') this.startHold(l, pos);
   }
   directTo(i, pos) { this.activate(i, pos, true); this.dynamic = false; }
@@ -54,7 +55,8 @@ export class FMS {
       const nx = this.legs[this.i + 1]; let lead = 0;
       if (nx && !l.fo && nx.pt !== 'HM') { const nb = inv(l, nx).brg, dc = Math.abs(n180(nb - crs)); lead = Math.min(r * Math.tan(Math.min(dc, 150) / 2 * D) + gs * 1.5, 8000); }
       const near = this.dynamic ? to.d < Math.max(lead, 250) : dtg <= lead && to.d < Math.max(5 * NM, lead * 2);
-      if (near && (nx || l.role === 'MAPt')) { this.next(pos); if (!this.susp) return this.update(pos, 0); }
+      if (l.pt === 'CA' && !pos.noAlt) { o.climb = l.lo; if (pos.alt >= l.lo && nx) { this.next(pos); return this.update(pos, 0); } dtg = Math.max(dtg, 0); } // magasságig egyenesen, a segédponton túl is
+      else if (near && (nx || l.role === 'MAPt')) { this.next(pos); if (!this.susp) return this.update(pos, 0); }
     }
     Object.assign(o, { valid: true, crs, xtk, dtg, brg: to.brg, forced: this.forced, susp: this.susp });
     this.scale(o, l, pos); this.vertical(o, l, pos);
