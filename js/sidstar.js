@@ -60,8 +60,8 @@ export function addRoutes(A, WPT, offset, inv) {
   // ---- LHSM
   const S6 = { mv: 5, pdg: 5.5, to: 7000, init: 10000 }, S3 = { ...S6, to: 6000 }, a6 = ['CF,SM601,,,160,,+3000,210', 'TF,SM602,,,250,5.0,+4700,250', 'TF,SM603,,O,325,8.2,+7200,250'], a3 = ['CF,SM301,,,340,,+3000,210', 'TF,SM302,,,250,5.0,+4700,250', 'TF,SM303,,O,175,8.2,+6800,250'];
   A.LHSM.sids = [mk('NALOX1S', '16', S6, a6, 'TF,SM604,,,335,10.7,+9400,250', 'TF,NALOX,,O,308,5.0,+10000'), mk('SUNOR1S', '16', S6, a6, 'DF,SUNOR,,OR,,,+10000'), mk('NALOX1N', '34', S3, a3, 'DF,NALOX,,OL,,,+10000'), mk('SUNOR1N', '34', S3, a3, 'DF,SUNOR,,O,,,+10000')];
-  A.LHSM.stars = [mk('NALOX1A', '16, 34', V, 'IF,NALOX,,,,,+10000', 'TF,SME,,,125,18.8,+4000,210')]; A.LHSM.stars[0].direct = true;
-  A.LHSM.starNote = 'This STAR ends at SME. The RNP approaches start at SM001 or SM007, so the plan adds a direct leg there. Fly it only as cleared.';
+  A.LHSM.stars = [mk('NALOX1A', '16, 34', V, 'IF,NALOX,,,,,+10000', 'TF,SME,,,125,18.8,+4000,210')]; A.LHSM.stars[0].keep = true; // a kiválasztott RNP-t nem cseréljük le az ILS-re
+  A.LHSM.starNote = 'This STAR ends at SME. Only the ILS 16 has its published IAF there. The RNP approaches start elsewhere and are not joined.';
   // ---- LHNY, LHBC
   A.LHNY.sids = [mk('PERIT1S', '18R', { mv: 6, pdg: 5.5, to: 4000 }, 'CF,NY189,,O,175', 'DF,PERIT,,R,,,+4000'), mk('PERIT1N', '36L', { mv: 6 }, 'CF,NY360,,O,355,,,220', 'DF,NYR,,R', 'DF,PERIT,,,,,+4000')];
   A.LHNY.stars = [mk('PERIT1A', '18R, 36L', { mv: 6 }, 'IF,PERIT,,,,,+4000', 'TF,NY101,,,320,6.3', 'TF,NY102,,,355,4.9', 'TF,NYR,,,65,6.5,+3000,210')];

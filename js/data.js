@@ -368,7 +368,9 @@ export const userLeg = w => ({ id: w.id, lat: w.lat, lon: w.lon, pt: 'TF', role:
 
 addConventional(AIRPORTS, approachLegs);
 addRoutes(AIRPORTS, WPT, offset, inv);
-// STAR + megközelítés: ha a STAR vége az IAF, a pont csak egyszer szerepel
-export function joinStar(star, app) { const s = routeLegs(star.legs, 'STAR'); return [...s, ...(app[0]?.id === s.at(-1).id ? app.slice(1) : app)]; }
-// a STAR végpontjához illő megközelítés: a jelenlegi, ha a pályairány és az átmenet jó, különben az első illő
-export function matchApp(a, star, cur) { const end = star.legs.at(-1)[1]; if (star.direct) return { ap: cur, tr: a.apps[cur].trans[end] ? end : Object.keys(a.apps[cur].trans)[0] }; const ok = i => star.rwy.includes(a.apps[i].rwy), has = i => !!a.apps[i].trans[end], I = a.apps.map((_, i) => i), i = ok(cur) && has(cur) ? cur : I.find(i => ok(i) && has(i) && a.apps[i].rwy === a.apps[cur].rwy) ?? (ok(cur) && !I.some(i => ok(i) && has(i)) ? cur : I.find(i => ok(i) && has(i)) ?? I.find(ok)); return { ap: i, tr: has(i) ? end : Object.keys(a.apps[i].trans)[0] }; }
+// STAR + megközelítés: csak ott fűzzük össze, ahol a STAR vége a megközelítés közölt IAF-je
+export function joinStar(star, app) { const s = routeLegs(star.legs, 'STAR'); return app?.[0]?.id === s.at(-1).id ? [...s, ...app.slice(1)] : s; }
+// a STAR végpontjából induló közölt megközelítés: a kiválasztott, vagy az első illő; null, ha nincs ilyen
+export function matchApp(a, star, cur) { const end = star.legs.at(-1)[1], fit = a.apps.map((p, i) => i).filter(i => star.rwy.includes(a.apps[i].rwy) && a.apps[i].trans[end]), i = fit.includes(cur) ? cur : star.keep ? null : fit.find(i => a.apps[i].rwy === a.apps[cur].rwy) ?? fit[0] ?? null; return i == null ? null : { ap: i, tr: end }; }
+// megközelítés a meglévő terv végére; SID vagy STAR után nem közölt folytatásnál szakadás (gap), nem összekötés
+export function appendApp(keep, legs) { const k = [...keep], l = legs.map(x => ({ ...x })), e = k.at(-1); if (e?.id === l[0].id) k.pop(); else if (e && ['SID', 'STAR'].includes(e.seg)) l[0].gap = true; return { legs: [...k, ...l], n: k.length }; }

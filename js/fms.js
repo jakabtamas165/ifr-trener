@@ -11,12 +11,13 @@ export class FMS {
     this.i = i; this.susp = false; this.hold = null; const l = this.legs[i]; if (!l) return;
     this.forced = l.pt === 'DF' && !direct ? l.dir : null;
     this.turned = 0; this.lastTrk = null;
-    if (direct || l.pt === 'DF' || l.pt === 'IF' || i === 0) { this.from = pos ? { ...pos } : (this.legs[i - 1] || null); this.dynamic = true; }
+    if (direct || l.gap || l.pt === 'DF' || l.pt === 'IF' || i === 0) { this.from = pos ? { ...pos } : (this.legs[i - 1] || null); this.dynamic = true; }
     else { this.from = this.legs[i - 1]; this.dynamic = false; }
     if (l.pt === 'CF' && i > 0 && !direct && l.pubBrg != null) { this.from = offset(l, l.pubBrg + 180, Math.max(l.pubNm || 0, 5) * NM); this.dynamic = false; } // közölt irányon a pontra
     if (l.pt === 'HM') this.startHold(l, pos);
   }
   directTo(i, pos) { this.activate(i, pos, true); this.dynamic = false; }
+  get after() { const n = this.legs[this.i + 1]; return n?.gap ? undefined : n; } // szakadás után nincs automatikus folytatás
   goAround(pos) { // a megszakított eljárás indítása
     const k = this.legs.findIndex(l => l.seg === 'MISSED'); if (k < 0) return false;
     if (this.i < k) this.activate(k, pos); else this.susp = false; return true;
@@ -26,7 +27,7 @@ export class FMS {
     // ICAO szektorok a belépő track alapján
     this.hold = { ph: 'OUT', t: 0, entry: Math.abs(e) <= 70 || (x > 0 && x <= 110) || (x < 0 && x >= -70) ? 'direct' : (x < 0 ? 'parallel' : 'offset'), n: 0 };
   }
-  next(pos) { const l = this.leg; if (l?.role === 'MAPt') { this.susp = true; return; } if (this.i < this.legs.length - 1) this.activate(this.i + 1, pos); }
+  next(pos) { const l = this.leg; if (l?.role === 'MAPt') { this.susp = true; return; } if (this.after) this.activate(this.i + 1, pos); }
   // Teljes kitérések: LPV és LNAV/VNAV: 105 m a küszöbnél, onnan szögben nyílik, legfeljebb 0,3 NM; LNAV: 2 fok, legalább 350 láb, legfeljebb 0,3 NM.
   kind() { return this.app?.types ? this.app.types[Math.min(this.minType, this.app.types.length - 1)] : KINDS[this.app?.minima ? this.minimum().k : 0]; }
   finalInfo(pos) {
@@ -52,7 +53,7 @@ export class FMS {
     }
     // léptetés
     if (!this.susp) {
-      const nx = this.legs[this.i + 1]; let lead = 0;
+      const nx = this.after; let lead = 0;
       if (nx && !l.fo && nx.pt !== 'HM') { const nb = inv(l, nx).brg, dc = Math.abs(n180(nb - crs)); lead = Math.min(r * Math.tan(Math.min(dc, 150) / 2 * D) + gs * 1.5, 8000); }
       const near = this.dynamic ? to.d < Math.max(lead, 250) : dtg <= lead && to.d < Math.max(5 * NM, lead * 2);
       if (l.pt === 'CA' && !pos.noAlt) { o.climb = l.lo; if (pos.alt >= l.lo && nx) { this.next(pos); return this.update(pos, 0); } dtg = Math.max(dtg, 0); } // magasságig egyenesen, a segédponton túl is
@@ -60,7 +61,7 @@ export class FMS {
     }
     Object.assign(o, { valid: true, crs, xtk, dtg, brg: to.brg, forced: this.forced, susp: this.susp });
     this.scale(o, l, pos); this.vertical(o, l, pos);
-    const nx = this.legs[this.i + 1]; o.next = nx?.id; o.ete = pos.gs > 25 ? dtg / gs : null;
+    const nx = this.after; o.next = nx?.id; o.ete = pos.gs > 25 ? dtg / gs : null;
     return this.out = o;
   }
   scale(o, l, pos) {
@@ -90,7 +91,7 @@ export class FMS {
     if (l.seg === 'APP' || l.seg === 'STAR' || l.seg === 'ENR') {
       let d = o.dtg, best = Infinity, tgt = null, prev = l, floor = -Infinity;
       for (let k = this.i; k < this.legs.length; k++) {
-        const m = this.legs[k]; if (m.seg === 'MISSED' || m.role === 'MAPt') break; if (k > this.i) d += inv(prev, m).d; prev = m;
+        const m = this.legs[k]; if (m.seg === 'MISSED' || m.role === 'MAPt' || k > this.i && m.gap) break; if (k > this.i) d += inv(prev, m).d; prev = m;
         if (m.lo != null) floor = Math.max(floor, m.lo); const a = m.lo ?? m.hi; if (a == null) continue; const h = a + d * GRAD / FT; if (h < best && a >= floor) { best = h; tgt = { id: m.id, alt: a, d }; }
       }
       if (tgt) { const path = Math.max(best, floor); o.vnav = { ...tgt, path, dev: pos.alt - path, vsr: o.valid && pos.gs > 25 && pos.alt > tgt.alt ? -(pos.alt - tgt.alt) / (tgt.d / (pos.gs * NM / 3600) / 60) : 0, tod: (tgt.d - (pos.alt - tgt.alt) * FT / GRAD) }; }
