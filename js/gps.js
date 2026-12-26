@@ -16,10 +16,11 @@ export class Gps {
     this.p = { lat: c.latitude, lon: c.longitude, alt: alt ?? q?.alt ?? 0, galt: alt, noAlt: alt == null, trk, hdg: trk, gs, ias: gs, vs, bank, pitch: gs > 30 ? Math.atan2(vs * FT / 60, gs * NM / 3600) / D : 0, t, acc: c.accuracy, vacc: c.altitudeAccuracy }; this.rec?.add(this.p); this.onfix?.(gs * NM / 3600, this.dgs * NM / 3600, w * D);
   }
   // Sima helyzet képkockánként. att: az Ahrs kimenete
-  pose(att) {
-    const q = this.p; if (!q) return null; const age = clamp((Date.now() - this.at) / 1000, 0, 2.5), rate = att?.ok && q.gs > 30 ? att.turn : this.w, trk = n360(q.trk + rate * age), mv = q.gs > 3 ? offset(q, q.trk + rate * age / 2, q.gs * NM / 3600 * age) : q, b = this.hasBaro;
-    const vs = b ? this.bvs ?? 0 : q.vs, alt = b ? pAlt(this.hpa, this.qnh) + this.bcorr : q.alt + vs / 60 * age;
-    return { ...q, lat: mv.lat, lon: mv.lon, trk, hdg: trk, alt, vs, noAlt: b ? false : q.noAlt, src: b ? 'BARO' : 'GPS', turn: rate, bank: att?.ok ? att.bank : q.bank, pitch: att?.ok ? att.pitch : q.pitch };
+  // hd: a készülék iránytűje (valódi irány) vagy null. Lassan és állva ez adja az irányt, mert ott nincs GPS-útirány; 10 csomó fölött a GPS.
+  pose(att, hd = null) {
+    const q = this.p; if (!q) return null; this.slow = q.gs < (this.slow ? 10 : 6); const age = clamp((Date.now() - this.at) / 1000, 0, 2.5), rate = att?.ok && q.gs > 30 ? att.turn : this.w, trk = n360(q.trk + rate * age), mv = q.gs > 3 ? offset(q, q.trk + rate * age / 2, q.gs * NM / 3600 * age) : q, b = this.hasBaro;
+    const vs = b ? this.bvs ?? 0 : q.vs, mg = this.slow && hd != null, dir = mg ? hd : trk, alt = b ? pAlt(this.hpa, this.qnh) + this.bcorr : q.alt + vs / 60 * age;
+    return { ...q, lat: mv.lat, lon: mv.lon, trk: dir, hdg: dir, mag: mg, alt, vs, noAlt: b ? false : q.noAlt, src: b ? 'BARO' : 'GPS', turn: rate, bank: att?.ok ? att.bank : q.bank, pitch: att?.ok ? att.pitch : q.pitch };
   }
   // elev: ismert tengerszint feletti magasság (láb), ahol állunk
   calibrate(elev) { let ok = false; if (this.raw != null) { this.offset = elev - this.raw; if (this.p) { this.p.alt = this.p.galt = elev; this.p.vs = 0; } ok = true; } if (this.hasBaro) { this.bcorr = elev - pAlt(this.hpa, this.qnh); ok = true; } return this.cal = ok; }
