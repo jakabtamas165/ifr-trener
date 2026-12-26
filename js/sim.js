@@ -28,12 +28,18 @@ const vnavCmd = (v, ia, gs, stop) => {
   let vs = -gs * NM / 60 / FT * v.slope - v.dev * 5; if (stop != null) vs = Math.max(vs, (stop - ia) * 6);
   vs += (Math.max(vs, (v.stop - ia) * 6) - vs) * (v.cont ? clamp((-v.dev - 10) / 30, 0, 1) : 1); return clamp(vs, -sink(gs), 0);
 };
+// Élesített VNAV: a mostani függőleges mód marad, és csak akkor adja át, amikor a gép eléri a süllyedési pályát (a siklópályát külön nézzük).
+// Alulról az simítás kezdetén, felülről 150 lábon belül. ALT-ból csak akkor, ha a kiválasztott magasság lejjebb van. A pálya fölött nem kezd magától süllyedni.
+const vnavCap = (ver, o, ia, gs, sel) => { const v = o?.valid && !o.gp?.active ? o.vnav : null; if (!v || sel != null && sel > ia - 50) return false; return v.slope > 0 ? v.dev < 150 && v.dev * 5 > -gs * NM / 60 / FT * v.slope : ver !== 'ALT' && Math.abs(v.dev) < 50; };
+export const abovePath = (d, o, ia, sel) => !!d.arm && d.ver === 'ALT' && !!o?.valid && !o.gp?.active && !!o.vnav && o.vnav.dev >= 150 && sel != null && sel <= ia - 50;
+const press = d => { if (d.ver === 'VNAV') return; if (d.ver === 'GA') { d.ver = 'VNAV'; d.arm = false; } else d.arm = !d.arm; }; // második nyomásra kikapcsol
 const slew = (from, to, dt) => from == null || to == null ? to : from + clamp(to - from, -400 * dt, 400 * dt); // a parancs nem ugorhat
 const aoa = (c, ias) => clamp((c.app + 15 - ias) * 0.08, -2, 4); // egyszerűsített állásszög
 export class Sim {
   constructor() { this.wind = { dir: 0, kt: 0 }; this.p = { lat: 47.5, lon: 19, alt: 3000, hdg: 0, trk: 0, gs: 100, ias: 100, vs: 0, bank: 0, pitch: 0 }; this.type = 'C172'; this.ap = true; this.lat = 'NAV'; this.ver = 'VNAV'; this.sel = { hdg: 0, alt: 3000, ias: 100, vs: 0 }; this.stick = { x: 0, y: 0 }; this.aerr = 0; this.altHold = null; this.arm = false; this.cap = new AltCap(); this.gpT = 9; }
   setType(t) { const c = ACFT[t]; this.type = t; this.sel.ias = clamp(this.sel.ias, c.min, c.max); }
   // GA/GA: szárny vízszintben, emelkedő orr. Oldal- és függőleges módot utána a pilóta választ, magától csak a kiválasztott magasságot fogja el
+  vnav() { press(this); }
   goAround() { this.lat = this.ver = 'GA'; this.arm = false; this.altHold = null; }
   holdAlt(alt = Math.round((this.p.alt + this.aerr) / 10) * 10, arm = false) { this.ver = 'ALT'; this.altHold = alt; this.arm = arm; }
   step(dt, fms) {
@@ -42,10 +48,10 @@ export class Sim {
     // vezetési parancsok (FD akkor is, ha kézzel repülünk)
     if (this.lat === 'NAV' && o.valid) bank = lateralCmd(o, p.trk, p.gs); else if (this.lat !== 'HDG') bank = 0; else bank = clamp(n180(this.sel.hdg - p.hdg) * 1.2, -20, 20);
     const ia = p.alt + this.aerr, to = (alt, up, dn) => clamp((alt - ia) * 6, -dn, up), climb = Math.max(100, c.climb * (1 - p.alt / 15000));
-    if (this.ver === 'ALT' && this.arm && (o.gp?.active || Math.abs(this.sel.alt - this.altHold) > 50)) this.ver = 'VNAV'; // élesített siklópálya vagy új kiválasztott magasság
+    if (this.ver === 'VNAV' || this.ver === 'GA') this.arm = false; else if (this.arm && (o.gp?.active || vnavCap(this.ver, o, ia, p.gs, this.sel.alt))) { this.ver = 'VNAV'; this.arm = false; }
     const onGp = this.ver === 'VNAV' && o.gp?.active; this.gpT = onGp ? 0 : this.gpT + dt; const keep = this.ver === 'VNAV' && !onGp && o.valid && this.gpT < GPKEEP, hit = this.cap.step(dt, ia, this.sel.alt);
     // a kiválasztott magasság elérésekor ALT mód, a siklópályán nem
-    if (hit && this.ver !== 'ALT' && !onGp && !keep) this.holdAlt(this.sel.alt, this.ver === 'VNAV');
+    if (hit && this.ver !== 'ALT' && !onGp && !keep) this.holdAlt(this.sel.alt, this.ver === 'VNAV' || this.arm);
     if (onGp) { this.gpCap = true; vs = clamp(-p.gs * NM / 60 / FT * Math.tan(fms.app.fas.gpa * D) - o.gp.dev * 5, -sink(p.gs), 300); }
     else if (keep) { this.gpCap = true; vs = this.fd?.vs ?? 0; }
     else if (this.ver === 'VNAV' && o.vnav) { vs = vnavCmd(o.vnav, ia, p.gs, this.sel.alt); if (this.sel.alt > ia + 20 && fms.leg.seg !== 'APP') vs = to(this.sel.alt, climb, 700); }
@@ -81,13 +87,14 @@ export class FlightDir {
   constructor() { this.reset(); }
   reset() { Object.assign(this, { hdg: null, alt: null, vs: null, mode: 'NAV', ver: 'VNAV', hold: null, arm: false, ga: null, cap2: null, onGp: false, gpT: 9, cap: new AltCap(), cmd: null }); }
   holdAlt(alt, arm = false) { this.ver = 'ALT'; this.hold = alt; this.arm = arm; }
+  vnav() { press(this); }
   goAround(ga = 7) { this.mode = this.ver = 'GA'; this.ga = ga; this.arm = false; this.hold = this.cap2 = null; } // GA/GA, a többi módot a pilóta választja
   step(dt, o, p, fms, gpOk = true) {
     const nav = o?.valid ? guide(o, fms, p, this.alt, gpOk) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : this.mode === 'GA' ? 0 : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
     this.onGp = false; if (p.noAlt) { this.cap.q = null; this.cmd = null; return { bank, vs: null, pitch: this.ver === 'GA' ? this.ga : null }; }
-    if (this.ver === 'ALT' && this.arm && (gpc || this.alt != null && Math.abs(this.alt - this.hold) > 50)) this.ver = 'VNAV';
+    if (this.ver === 'VNAV' || this.ver === 'GA') this.arm = false; else if (this.arm && (gpc || !gp && vnavCap(this.ver, o, p.alt, p.gs, this.alt))) { this.ver = 'VNAV'; this.arm = false; }
     this.onGp = this.ver === 'VNAV' && gpc; this.gpT = this.onGp ? 0 : this.gpT + dt; const keep = this.ver === 'VNAV' && this.gpT < GPKEEP, hit = this.cap.step(dt, p.alt, this.alt);
-    if (hit && this.ver !== 'ALT' && !this.onGp && !keep && !(this.ver === 'VNAV' && gp)) this.holdAlt(this.alt, this.ver === 'VNAV');
+    if (hit && this.ver !== 'ALT' && !this.onGp && !keep && !(this.ver === 'VNAV' && gp)) this.holdAlt(this.alt, this.ver === 'VNAV' || this.arm);
     if (this.ver === 'GA' && this.ga != null) { // bólintási parancs, a kiválasztott magasság előtt átmegy simításba
       const d = this.alt == null ? -1 : this.alt - p.alt; if (this.cap2 !== this.alt) this.cap2 = null; if (d > 0 && d < p.vs / 6) this.cap2 = this.alt;
       if (this.cap2 == null) { this.cmd = p.vs; return { bank, vs: null, pitch: this.ga }; }

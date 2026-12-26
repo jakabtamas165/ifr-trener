@@ -1,5 +1,5 @@
 import { ex } from './lang.js'; import { inv, offset, track, n360, n180, clamp, xy, NM, FT, D } from './geo.js';
-import { AIRPORTS, ALL } from './data.js'; import { C } from './pfd.js'; import { drawBase, TOWN } from './base.js'; import { ASP, BORDER2, LAY, colour } from './asp.js';
+import { AIRPORTS, ALL, VRP } from './data.js'; import { C } from './pfd.js'; import { drawBase, TOWN } from './base.js'; import { ASP, BORDER2, LAY, colour } from './asp.js';
 export const RANGES = [1, 2, 5, 10, 20, 40, 80, 150];
 export function drawMap(cv, S, M) {
   if (M.auto && S.o?.valid && !M.center) { const d = Math.max(S.o.dtg / NM * 1.15, 4); M.r = RANGES.findIndex(r => r >= d); if (M.r < 0) M.r = RANGES.length - 1; }
@@ -20,6 +20,8 @@ export function drawMap(cv, S, M) {
   if (relief) { const R = RANGES[M.r], lb = []; for (const t of TOWN) { if (t.k < (R > 100 ? 150 : R > 60 ? 90 : 0)) continue; const [x, y] = P(t); if (x < 0 || y < 0 || x > W || y > mh || lb.some(l => Math.abs(l[0] - x) < 74 && Math.abs(l[1] - y) < 16)) continue; lb.push([x, y]); T(t.n, x, y, 12, '#cfc7ae', 'center'); } }
   for (const r of S.rwys) { const c0 = inv(r.a, r.b), a = P(r.a), b = P(r.b); g.strokeStyle = r.soft ? '#7fb069' : '#fff'; g.lineWidth = Math.max(r.soft ? 2 : 3, r.w * px); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
   for (const a of ALL) { const vfr = !a.apps, [x, y] = P(a); if (vfr && RANGES[M.r] > 40) continue; if (x < -50 || y < -50 || x > W + 50 || y > mh + 50) continue; if (RANGES[M.r] > 5) { g.strokeStyle = vfr ? '#8fbf7a' : '#6fb7ff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); } T(a.id, x + 11, y + 13, vfr ? 11 : 13, vfr ? '#a9cf98' : '#9ccbff'); }
+  if (M.asp?.v) { const lb = []; for (const q of VRP) { const R = RANGES[M.r]; if (!q.fir && R > 40) continue; const [x, y] = P(q); if (x < 0 || y < 0 || x > W || y > mh) continue; const col = q.fir ? '#ffd27a' : '#7fe3ff'; g.fillStyle = col; g.strokeStyle = '#0c1410'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 6, y + 4); g.lineTo(x - 6, y + 4); g.closePath(); g.fill(); g.stroke(); // VFR-pont: kék, FIR-határpont: sárga háromszög
+      if (fms.legs.some(l => l.id === q.id) || lb.some(l => Math.abs(l[0] - x) < 62 && Math.abs(l[1] - y) < 14)) continue; lb.push([x, y]); T(q.id, x, y + 13, 12, col, 'center'); } }
   if (M.track.length > 1) { g.strokeStyle = '#38d5c0'; g.lineWidth = 2; g.beginPath(); M.track.forEach((q, i) => { const s = P(q); i ? g.lineTo(...s) : g.moveTo(...s); }); g.stroke(); }
   const L = S.preview || fms.legs, act = S.preview ? -1 : fms.i, seg = (a, b, col, lw, dash) => { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); g.moveTo(...P(a)); g.lineTo(...P(b)); g.stroke(); g.setLineDash([]); };
   for (let i = 1; i < L.length; i++) if (L[i].pt !== 'HM' && !L[i].gap) seg(L[i - 1], L[i], i === act ? C.mag : S.preview ? C.cy : '#fff', i === act ? 4 : 2, L[i].seg === 'MISSED' ? [8, 6] : L[i].joined ? [3, 6] : null);
