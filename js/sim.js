@@ -3,7 +3,9 @@ import { lateralCmd } from './fms.js';
 // Egyszerűsített mozgásmodell. A sebességek jellemző értékek, NEM POH-adatok.
 // cruise: közelkörzeti utazósebesség, app: végső megközelítés, vy: műszeres emelkedési sebesség (helikopternél a legjobb emelkedésé fölött),
 // min/max: a sebességválasztó határai, cat: javasolt megközelítési kategória. Csomó és láb/perc, a légikönyv az irányadó.
-const T = (name, cruise, app, climb, vy, min, max, cat = 'A', heli = false) => ({ name, cruise, app, climb, vy, min, max, cat, heli });
+// ga: a GA mód bólintási parancsa fokban (jet 14, dugattyús 7). Helikopternél nincs, ott emelkedési sebességet parancsol (GAVS)
+const T = (name, cruise, app, climb, vy, min, max, cat = 'A', heli = false) => ({ name, cruise, app, climb, vy, min, max, cat, heli, ga: heli ? null : cat === 'B' ? 14 : 7 });
+const GAVS = 1000;
 export const ACFT = {
   C152: T('C 152', 95, 65, 500, 67, 50, 120), C172: T('C 172', 110, 75, 600, 75, 50, 140), C182: T('C 182', 135, 85, 800, 82, 50, 160),
   PA34: T('PA-34 Seneca', 150, 90, 1200, 89, 75, 190), AN2: T('An-2', 90, 70, 600, 75, 50, 120), BE40: T('Beechjet 400', 190, 115, 2500, 180, 105, 250, 'B'), E55P: T('Phenom 300', 190, 112, 2800, 180, 105, 250, 'B'),
@@ -27,15 +29,18 @@ const vnavCmd = (v, ia, gs, stop) => {
   vs += (Math.max(vs, (v.stop - ia) * 6) - vs) * (v.cont ? clamp((-v.dev - 10) / 30, 0, 1) : 1); return clamp(vs, -sink(gs), 0);
 };
 const slew = (from, to, dt) => from == null || to == null ? to : from + clamp(to - from, -400 * dt, 400 * dt); // a parancs nem ugorhat
+const aoa = (c, ias) => clamp((c.app + 15 - ias) * 0.08, -2, 4); // egyszerűsített állásszög
 export class Sim {
   constructor() { this.wind = { dir: 0, kt: 0 }; this.p = { lat: 47.5, lon: 19, alt: 3000, hdg: 0, trk: 0, gs: 100, ias: 100, vs: 0, bank: 0, pitch: 0 }; this.type = 'C172'; this.ap = true; this.lat = 'NAV'; this.ver = 'VNAV'; this.sel = { hdg: 0, alt: 3000, ias: 100, vs: 0 }; this.stick = { x: 0, y: 0 }; this.aerr = 0; this.altHold = null; this.arm = false; this.cap = new AltCap(); }
   setType(t) { const c = ACFT[t]; this.type = t; this.sel.ias = clamp(this.sel.ias, c.min, c.max); }
+  // GA/GA: szárny vízszintben, emelkedő orr. Oldal- és függőleges módot utána a pilóta választ, magától csak a kiválasztott magasságot fogja el
+  goAround() { this.lat = this.ver = 'GA'; this.arm = false; this.altHold = null; }
   holdAlt(alt = Math.round((this.p.alt + this.aerr) / 10) * 10, arm = false) { this.ver = 'ALT'; this.altHold = alt; this.arm = arm; }
   step(dt, fms) {
     const p = this.p; p.ind = p.alt + this.aerr; const o = fms.update(p, dt), c = ACFT[this.type];
-    let bank, vs; this.gpCap = false;
+    let bank, vs, pitch = null, ias = this.sel.ias; this.gpCap = false;
     // vezetési parancsok (FD akkor is, ha kézzel repülünk)
-    if (this.lat === 'NAV' && o.valid) bank = lateralCmd(o, p.trk, p.gs); else if (this.lat === 'NAV') bank = 0; else bank = clamp(n180(this.sel.hdg - p.hdg) * 1.2, -20, 20);
+    if (this.lat === 'NAV' && o.valid) bank = lateralCmd(o, p.trk, p.gs); else if (this.lat !== 'HDG') bank = 0; else bank = clamp(n180(this.sel.hdg - p.hdg) * 1.2, -20, 20);
     const ia = p.alt + this.aerr, to = (alt, up, dn) => clamp((alt - ia) * 6, -dn, up), climb = Math.max(100, c.climb * (1 - p.alt / 15000));
     if (this.ver === 'ALT' && this.arm && (o.gp?.active || Math.abs(this.sel.alt - this.altHold) > 50)) this.ver = 'VNAV'; // élesített siklópálya vagy új kiválasztott magasság
     const onGp = this.ver === 'VNAV' && o.gp?.active, hit = this.cap.step(dt, ia, this.sel.alt);
@@ -43,19 +48,24 @@ export class Sim {
     if (hit && this.ver !== 'ALT' && !onGp) this.holdAlt(this.sel.alt, this.ver === 'VNAV');
     if (onGp) { this.gpCap = true; vs = clamp(-p.gs * NM / 60 / FT * Math.tan(fms.app.fas.gpa * D) - o.gp.dev * 5, -sink(p.gs), 300); }
     else if (this.ver === 'VNAV' && o.vnav) { vs = vnavCmd(o.vnav, ia, p.gs, this.sel.alt); if (this.sel.alt > ia + 20 && fms.leg.seg !== 'APP') vs = to(this.sel.alt, climb, 700); }
+    else if (this.ver === 'GA') {
+      const v = p.ias * (1 + 0.02 * p.alt / 1000), k = NM / 3600 / FT * 60, up = c.ga == null ? Math.min(GAVS, climb) : Math.tan((c.ga - aoa(c, p.ias)) * D) * v * k;
+      vs = vsTo(this.sel.alt, up, ia, up, 0); if (vs === up) pitch = c.ga;
+      if (c.ga != null) ias = Math.max(Math.min(ias, climb * 1.25 / up * p.ias), Math.min(ias, c.app)); // ha a teljesítmény kevés a szöghöz, a sebesség fogy, de a megközelítési alá nem
+    }
     else if (this.ver === 'VS') vs = Math.abs(this.sel.alt - ia) < Math.abs(this.sel.vs) / 6 && Math.sign(this.sel.alt - ia) === Math.sign(this.sel.vs) ? to(this.sel.alt, climb, 900) : Math.min(this.sel.vs, climb);
     else if (this.ver === 'VNAV' && ['APP', 'STAR'].includes(fms.leg?.seg) && this.sel.alt <= ia + 20) vs = 0; // nincs pálya, például hibás rádió: vízszintesen marad
     else if (this.ver === 'ALT') vs = to(this.altHold ?? this.sel.alt, 500, 500); else vs = to(Math.min(this.sel.alt, o.ceil ?? Infinity), climb, 700);
-    vs = slew(this.fd?.vs, vs, dt); this.fd = { bank, vs };
-    if (!this.ap) { bank = this.stick.x * 35; vs = this.stick.y * -1000 + 0; }
+    vs = slew(this.fd?.vs, vs, dt); this.fd = { bank, vs, pitch };
+    if (!this.ap) { bank = this.stick.x * 35; vs = this.stick.y * -(this.stick.y < 0 ? Math.max(1000, c.climb * 1.4) : 1000) + 0; }
     p.bank += clamp(bank - p.bank, -10 * dt, 10 * dt); p.vs += clamp(vs - p.vs, -350 * dt, 350 * dt);
-    p.ias += clamp(this.sel.ias - p.ias, -1.5 * dt, 1.5 * dt);
+    p.ias += clamp(ias - p.ias, -1.5 * dt, 1.5 * dt);
     const tas = p.ias * (1 + 0.02 * p.alt / 1000), v = tas * NM / 3600;
     p.hdg = n360(p.hdg + 9.81 * Math.tan(p.bank * D) / v / D * dt);
     const w = this.wind.kt * NM / 3600, wx = -Math.sin(this.wind.dir * D) * w, wy = -Math.cos(this.wind.dir * D) * w;
     const vx = Math.sin(p.hdg * D) * v + wx, vy = Math.cos(p.hdg * D) * v + wy, g = Math.hypot(vx, vy);
     p.trk = n360(Math.atan2(vx, vy) / D); p.gs = g * 3600 / NM; Object.assign(p, offset(p, p.trk, g * dt)); p.alt += p.vs / 60 * dt;
-    p.pitch = Math.atan2(p.vs * FT / 60, v) / D + clamp((c.app + 15 - p.ias) * 0.08, -2, 4); return o;
+    p.pitch = Math.atan2(p.vs * FT / 60, v) / D + aoa(c, p.ias); return o;
   }
 }
 
@@ -68,16 +78,20 @@ export function guide(o, fms, p, alt = null, gpOk = true) {
 // Élő mód: flight director üzemmódok a valódi repülőhöz, a pilóta kézzel követi. Oldal: NAV vagy HDG, függőleges: VNAV, ALT vagy VS.
 export class FlightDir {
   constructor() { this.reset(); }
-  reset() { Object.assign(this, { hdg: null, alt: null, vs: null, mode: 'NAV', ver: 'VNAV', hold: null, arm: false, onGp: false, cap: new AltCap(), cmd: null }); }
+  reset() { Object.assign(this, { hdg: null, alt: null, vs: null, mode: 'NAV', ver: 'VNAV', hold: null, arm: false, ga: null, cap2: null, onGp: false, cap: new AltCap(), cmd: null }); }
   holdAlt(alt, arm = false) { this.ver = 'ALT'; this.hold = alt; this.arm = arm; }
-  goAround() { this.mode = 'NAV'; this.ver = 'VNAV'; this.arm = false; this.hold = null; } // átstartoláskor semmi nem tarthat a minimumon
+  goAround(ga = 7) { this.mode = this.ver = 'GA'; this.ga = ga; this.arm = false; this.hold = this.cap2 = null; } // GA/GA, a többi módot a pilóta választja
   step(dt, o, p, fms, gpOk = true) {
-    const nav = o?.valid ? guide(o, fms, p, this.alt, gpOk) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
-    this.onGp = false; if (p.noAlt) { this.cap.q = null; this.cmd = null; return { bank, vs: null }; }
+    const nav = o?.valid ? guide(o, fms, p, this.alt, gpOk) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : this.mode === 'GA' ? 0 : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
+    this.onGp = false; if (p.noAlt) { this.cap.q = null; this.cmd = null; return { bank, vs: null, pitch: this.ver === 'GA' ? this.ga : null }; }
     if (this.ver === 'ALT' && this.arm && (gpc || this.alt != null && Math.abs(this.alt - this.hold) > 50)) this.ver = 'VNAV';
     this.onGp = this.ver === 'VNAV' && gpc; const hit = this.cap.step(dt, p.alt, this.alt);
     if (hit && this.ver !== 'ALT' && !this.onGp && !(this.ver === 'VNAV' && gp)) this.holdAlt(this.alt, this.ver === 'VNAV');
-    let vs; if (this.ver === 'ALT') vs = toAlt(this.hold, p.alt, 500, 500); else if (this.ver === 'VS') vs = vsTo(this.alt, this.vs ?? 0, p.alt, 1000, 1000);
+    if (this.ver === 'GA' && this.ga != null) { // bólintási parancs, a kiválasztott magasság előtt átmegy simításba
+      const d = this.alt == null ? -1 : this.alt - p.alt; if (this.cap2 !== this.alt) this.cap2 = null; if (d > 0 && d < p.vs / 6) this.cap2 = this.alt;
+      if (this.cap2 == null) { this.cmd = p.vs; return { bank, vs: null, pitch: this.ga }; }
+    }
+    let vs; if (this.ver === 'GA') vs = this.cap2 != null ? toAlt(this.alt, p.alt, 3000, 500) : vsTo(this.alt, GAVS, p.alt, GAVS, 0); else if (this.ver === 'ALT') vs = toAlt(this.hold, p.alt, 500, 500); else if (this.ver === 'VS') vs = vsTo(this.alt, this.vs ?? 0, p.alt, 1000, 1000);
     else { vs = gp && !gpOk ? null : nav?.vs ?? null; }
     vs = this.cmd = slew(this.cmd, vs, dt); return { bank, vs };
   }
@@ -88,7 +102,7 @@ export class FdBars {
   constructor() { this.q = null; }
   step(dt, fd, p, tau) {
     if (!fd) return this.q = null;
-    const v = Math.max(p.gs, 30) * NM / 3600, a = x => Math.atan2(x * FT / 60, v) / D, up = fd.vs == null ? 0 : clamp(a(fd.vs) - a(p.vs), -10, 10), roll = fd.bank - p.bank;
+    const v = Math.max(p.gs, 30) * NM / 3600, a = x => Math.atan2(x * FT / 60, v) / D, up = fd.pitch != null ? clamp(fd.pitch - p.pitch, -10, 10) : fd.vs == null ? 0 : clamp(a(fd.vs) - a(p.vs), -10, 10), roll = fd.bank - p.bank;
     if (!this.q) return this.q = { up, roll, u1: up, r1: roll };
     const q = this.q, k = clamp(dt / tau, 0, 1); q.u1 += (up - q.u1) * k; q.r1 += (roll - q.r1) * k; q.up += (q.u1 - q.up) * k; q.roll += (q.r1 - q.roll) * k; return q; // kétszeres szűrés
   }
