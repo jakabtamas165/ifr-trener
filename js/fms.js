@@ -76,6 +76,7 @@ export class FMS {
       o.crs = l.role === 'MAPt' || Math.abs(n180(o.crs - f.crs)) < 15 ? f.crs : o.crs; o.xtk = Math.sin(c.x.ang * D) * c.x.d; if (conv === 'VOR' && c.x.d < 1000) o.cone = true; if (o.cone) o.xtk = f.xtk;
       o.full = c.x.full; o.half = Math.max(Math.sin(c.x.full * D) * c.x.d, 30); o.cdi = o.cone ? 0 : c.x.cdi; o.dme = c.x.dme; o.st = c.x.id; return;
     }
+    if (this.app && fin && this.nav?.src === 'NAV1') { o.navErr = ['CDI NOT GPS']; o.valid = false; o.half = NM; o.cdi = 0; o.mode = 'APR'; return; } // RNP végső: a CDI-nek GPS-en kell állnia
     if (l.role === 'MAPt') {
       const f = this.finalInfo(pos); half = f.half; mode = 'APR'; o.xtk = f.xtk; o.crs = f.crs; o.fin = f;
     } else if (l.role === 'FAF') { const f = this.finalInfo(pos), k = clamp(o.dtg / (2 * NM), 0, 1); half = NM * k + 0.3 * NM * (1 - k); o.fin = f; if (k < 1) mode = 'APR'; }
