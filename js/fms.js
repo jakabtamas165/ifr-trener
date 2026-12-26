@@ -4,7 +4,7 @@ const GRAD = Math.tan(3 * D);
 export const KINDS = ['LPV', 'LNAV/VNAV', 'LNAV'];
 export class FMS {
   constructor() { this.clear(); }
-  clear() { this.legs = []; this.i = 0; this.from = null; this.app = null; this.minType = 0; this.cat = 'A'; this.susp = false; this.hold = null; this.dest = null; this.obs = null; this.nav ||= null; this.own = null; }
+  clear() { this.legs = []; this.i = 0; this.from = null; this.app = null; this.minType = 0; this.cat ||= 'A'; this.susp = false; this.hold = null; this.dest = null; this.obs = null; this.nav ||= null; this.own = null; }
   setLegs(legs, i = 0) { this.legs = legs; this.activate(Math.min(i, Math.max(0, legs.length - 1))); }
   get leg() { return this.legs[this.i]; }
   activate(i, pos = null, direct = false) {
