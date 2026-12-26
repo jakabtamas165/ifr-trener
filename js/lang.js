@@ -2,6 +2,7 @@
 export let lang = 'en'; export const setLang = l => { lang = l === 'hu' ? 'hu' : 'en'; };
 const H = {
   // fülek, gombok
+  'Flight package': 'Járatcsomag', 'Open the flight package': 'Járatcsomag megnyitása', 'Flight order, OFP, mass and balance, performance, weather and airspace in one PDF. Diesel Cessna 172N only.': 'Repülési parancs, OFP, súlypont, teljesítmény, időjárás és légtér egy PDF-ben. Csak dízel Cessna 172N-hez.',
   Screen: 'Kijelző', 'Stays on while the app is open.': 'Nem alszik el, amíg az app nyitva van.', 'Stays on while the app is open (video method).': 'Nem alszik el, amíg az app nyitva van (videós módszer).', 'Tap anywhere so that it stays on. If it still turns off, switch off Low Power Mode.': 'Érintsd meg bárhol, hogy ne aludjon el. Ha így is elalszik, kapcsold ki az alacsony töltöttségi módot.',
   Map: 'Térkép', Plan: 'Terv', Proc: 'Eljárás', Radio: 'Rádió', Nearest: 'Közeli', Score: 'Mérés', Setup: 'Beáll.', Language: 'Nyelv', 'Lang.': 'Nyelv', Back: 'Vissza', Auto: 'Auto', Align: 'Szintezés', Pause: 'Szünet', '▶ Start': '▶ Indítás', Start: 'Indítás', Add: 'Hozzáad', Set: 'Beállít', Delete: 'Törlés', Zero: 'Nulla', Direct: 'Direkt', Airport: 'Repülőtér',
   'Standard instrument abbreviations such as HDG, VNAV and CDI stay the same in both languages.': 'A műszer szokásos rövidítései, például HDG, VNAV és CDI, mindkét nyelven ugyanazok.',
