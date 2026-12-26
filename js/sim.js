@@ -17,10 +17,15 @@ export class AltCap {
   step(dt, ia, sel) { const d = sel == null ? null : sel - ia, q = this.q, t = !q ? 1 : q.sel === sel ? q.t + dt : 0; this.q = { sel, d, t }; return d != null && t >= 1 && (Math.abs(d) < 20 || q?.sel === sel && q.d * d < 0); }
 }
 const toAlt = (alt, ia, up, dn) => clamp((alt - ia) * 6, -dn, up), vsTo = (sel, vs, ia, up, dn) => sel != null && Math.abs(sel - ia) < Math.abs(vs) / 6 && Math.sign(sel - ia) === Math.sign(vs) ? toAlt(sel, ia, up, dn) : vs;
-// VNAV pályakövetés: már a pálya alatt elkezdi a süllyedést, folyamatosan simul rá, és a megállási magasság előtt kilebeg. Nem emelkedik.
-// A korlát magasságán vízszintesen érkezve a pontig nem süllyed.
-const vnavCmd = (v, ia, gs, stop) => { let vs = v.slope ? -gs * NM / 60 / FT * v.slope - v.dev * 5 : toAlt(v.path, ia, 0, sink(gs)); if (stop != null) vs = Math.max(vs, (stop - ia) * 6);
-  if (v.slope) vs += (Math.max(vs, (v.stop - ia) * 6) - vs) * (v.cont ? clamp((-v.dev - 10) / 30, 0, 1) : 1); return clamp(vs, -sink(gs), 0); };
+// VNAV pályakövetés: már a pálya alatt elkezdi a süllyedést, folyamatosan simul rá, és a megállási magasság előtt kilebeg.
+// A korlát magasságán vízszintesen érkezve a pontig nem süllyed. Emelkedni csak akkor emelkedik, ha a közölt magasság alá került (legfeljebb 500 lábbal).
+const vnavCmd = (v, ia, gs, stop) => {
+  if (v.wait) stop = Math.max(stop ?? ia, ia); // a FAF előtt tartja a magasságot, és alulról fogja el a siklópályát
+  if (!v.slope) { const d = v.path - ia; return d > 500 ? 0 : Math.max(toAlt(v.path, ia, 500, sink(gs)), stop != null && stop > v.path ? clamp((stop - ia) * 6, -sink(gs), 0) : -Infinity); }
+  const under = v.alt - ia; if (under > 60 && under <= 500) return Math.min((under - 60) * 6, 500);
+  let vs = -gs * NM / 60 / FT * v.slope - v.dev * 5; if (stop != null) vs = Math.max(vs, (stop - ia) * 6);
+  vs += (Math.max(vs, (v.stop - ia) * 6) - vs) * (v.cont ? clamp((-v.dev - 10) / 30, 0, 1) : 1); return clamp(vs, -sink(gs), 0);
+};
 const slew = (from, to, dt) => from == null || to == null ? to : from + clamp(to - from, -400 * dt, 400 * dt); // a parancs nem ugorhat
 export class Sim {
   constructor() { this.wind = { dir: 0, kt: 0 }; this.p = { lat: 47.5, lon: 19, alt: 3000, hdg: 0, trk: 0, gs: 100, ias: 100, vs: 0, bank: 0, pitch: 0 }; this.type = 'C172'; this.ap = true; this.lat = 'NAV'; this.ver = 'VNAV'; this.sel = { hdg: 0, alt: 3000, ias: 100, vs: 0 }; this.stick = { x: 0, y: 0 }; this.aerr = 0; this.altHold = null; this.arm = false; this.cap = new AltCap(); }
@@ -55,8 +60,8 @@ export class Sim {
 }
 
 // Repülésvezető az élő módhoz: kívánt dőlés és emelkedés
-export function guide(o, fms, p, alt = null) {
-  const g3 = a => -p.gs * NM / 60 / FT * Math.tan(a * D); let vs = null; if (o.gp?.active && !o.gp.hide) vs = clamp(g3(fms.app.fas.gpa) - o.gp.dev * 5, -sink(p.gs), 300); else if (o.gp?.active) vs = null; else if (o.vnav && !p.noAlt) vs = vnavCmd(o.vnav, p.alt, p.gs, alt);
+export function guide(o, fms, p, alt = null, gpOk = true) {
+  const g3 = a => -p.gs * NM / 60 / FT * Math.tan(a * D); let vs = null; if (o.gp?.active && !o.gp.hide) vs = clamp(g3(fms.app.fas.gpa) - o.gp.dev * 5, -sink(p.gs), 300); else if (o.gp?.active) vs = null; else if (o.vnav && !p.noAlt) vs = vnavCmd(gpOk ? o.vnav : { ...o.vnav, wait: false }, p.alt, p.gs, alt);
   return { bank: lateralCmd(o, p.trk, p.gs), vs };
 }
 
@@ -67,7 +72,7 @@ export class FlightDir {
   holdAlt(alt, arm = false) { this.ver = 'ALT'; this.hold = alt; this.arm = arm; }
   goAround() { this.mode = 'NAV'; this.ver = 'VNAV'; this.arm = false; this.hold = null; } // átstartoláskor semmi nem tarthat a minimumon
   step(dt, o, p, fms, gpOk = true) {
-    const nav = o?.valid ? guide(o, fms, p, this.alt) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
+    const nav = o?.valid ? guide(o, fms, p, this.alt, gpOk) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
     this.onGp = false; if (p.noAlt) { this.cap.q = null; this.cmd = null; return { bank, vs: null }; }
     if (this.ver === 'ALT' && this.arm && (gpc || this.alt != null && Math.abs(this.alt - this.hold) > 50)) this.ver = 'VNAV';
     this.onGp = this.ver === 'VNAV' && gpc; const hit = this.cap.step(dt, p.alt, this.alt);

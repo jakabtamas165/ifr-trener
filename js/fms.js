@@ -108,7 +108,8 @@ export class FMS {
         if (db && pv.lo != null) floor = Math.max(floor, pv.lo); // a forduló feléig még az előző pont korlátja él
         const held = this.vHold !== false && cap < best, path = Math.max(held ? cap : best, floor); // az előző pont magasságán marad, amíg a következő süllyedés el nem kezdődik
         const cont = held ? best - db * g / FT <= pa + 30 : C.some(c => c.d > tgt.d && c.alt + (c.d - tgt.d) * GRAD / FT <= tgt.alt + 30); // megállás nélkül tovább süllyed
-        o.vnav = { ...tgt, path, cont, stop: held ? pa : tgt.alt, slope: path > floor && (!held || db) ? held ? GRAD : g : 0, dev: alt - path, vsr: o.valid && pos.gs > 25 && alt > tgt.alt ? -(alt - tgt.alt) / (tgt.d / (pos.gs * NM / 3600) / 60) : 0, tod: (tgt.d - (alt - tgt.alt) * FT / GRAD) };
+        const slope = path > floor && (!held || db) ? held ? GRAD : g : 0; // a jelző csak lejtős pályán látszik, a süllyedés kezdete előtt egy perctől, mint a Garminon
+        o.vnav = { ...tgt, path, cont, wait: !!(o.gp && !o.gp.hide && !o.gp.active && !held && tgt.id === l.id), show: slope > 0 && alt - path > -pos.gs * NM / 60 / FT * slope, stop: held ? pa : tgt.alt, slope, dev: alt - path, vsr: o.valid && pos.gs > 25 && alt > tgt.alt ? -(alt - tgt.alt) / (tgt.d / (pos.gs * NM / 3600) / 60) : 0, tod: (tgt.d - (alt - tgt.alt) * FT / GRAD) };
       }
     }
     if (l.seg === 'SID' || l.seg === 'MISSED') { let c = Infinity; for (let k = this.i; k < this.legs.length; k++) { const m = this.legs[k]; if (m.hi != null) c = Math.min(c, m.hi); } o.ceil = c; }
