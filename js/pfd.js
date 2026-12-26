@@ -22,7 +22,7 @@ export function drawPFD(cv, S) {
   // dőlésskála
   g.save(); g.translate(cx, cy); for (const a of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) { const t = (a - 90) * D, l = Math.abs(a) % 30 ? 8 : 15; ln(C.wh, 2, 150 * Math.cos(t), 150 * Math.sin(t), (150 + l) * Math.cos(t), (150 + l) * Math.sin(t)); } g.fillStyle = C.wh; g.beginPath(); g.moveTo(0, -150); g.lineTo(-8, -164); g.lineTo(8, -164); g.fill(); g.rotate(-p.bank * D); g.beginPath(); g.moveTo(0, -148); g.lineTo(-8, -134); g.lineTo(8, -134); g.fill(); if (S.att?.slip != null) { const q = clamp(S.att.slip / 0.1, -2, 2) * 13; g.fillRect(-9 + q, -131, 18, 5); g.strokeStyle = '#000'; g.lineWidth = 1; g.strokeRect(-9 + q, -131, 18, 5); } g.restore();
   // FD + repülőgépjel
-  if (S.fd) { const fp = S.fd.vs == null ? 0 : clamp(Math.atan2(S.fd.vs * FT / 60, p.gs * NM / 3600 || 1) / D - Math.atan2(p.vs * FT / 60, p.gs * NM / 3600 || 1) / D, -10, 10) * 8; g.save(); g.translate(cx, cy - fp); g.rotate((S.fd.bank - p.bank) * D); g.fillStyle = C.mag; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -2); g.lineTo(s * 86, 22); g.lineTo(s * 86, 30); g.closePath(); g.fill(); } g.restore(); }
+  if (S.fd) { const fp = S.bars.up * 8; g.save(); g.translate(cx, cy - fp); g.rotate(S.bars.roll * D); g.fillStyle = C.mag; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -2); g.lineTo(s * 86, 22); g.lineTo(s * 86, 30); g.closePath(); g.fill(); } g.restore(); }
   g.fillStyle = '#ffe14a'; g.strokeStyle = '#000'; g.lineWidth = 1; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + s * 84, cy + 34); g.lineTo(cx + s * 52, cy + 34); g.closePath(); g.fill(); g.stroke(); box(cx + s * 122 - 16, cy - 2.5, 32, 5, '#ffe14a'); }
   if (bad) g.restore();
   // szalagok

@@ -39,6 +39,7 @@ export class Sim {
     if (onGp) { this.gpCap = true; vs = clamp(-p.gs * NM / 60 / FT * Math.tan(fms.app.fas.gpa * D) - o.gp.dev * 5, -sink(p.gs), 300); }
     else if (this.ver === 'VNAV' && o.vnav) { vs = vnavCmd(o.vnav, ia, p.gs, this.sel.alt); if (this.sel.alt > ia + 20 && fms.leg.seg !== 'APP') vs = to(this.sel.alt, climb, 700); }
     else if (this.ver === 'VS') vs = Math.abs(this.sel.alt - ia) < Math.abs(this.sel.vs) / 6 && Math.sign(this.sel.alt - ia) === Math.sign(this.sel.vs) ? to(this.sel.alt, climb, 900) : Math.min(this.sel.vs, climb);
+    else if (this.ver === 'VNAV' && ['APP', 'STAR'].includes(fms.leg?.seg) && this.sel.alt <= ia + 20) vs = 0; // nincs pálya, például hibás rádió: vízszintesen marad
     else if (this.ver === 'ALT') vs = to(this.altHold ?? this.sel.alt, 500, 500); else vs = to(Math.min(this.sel.alt, o.ceil ?? Infinity), climb, 700);
     vs = slew(this.fd?.vs, vs, dt); this.fd = { bank, vs };
     if (!this.ap) { bank = this.stick.x * 35; vs = this.stick.y * -1000 + 0; }
@@ -74,5 +75,16 @@ export class FlightDir {
     let vs; if (this.ver === 'ALT') vs = toAlt(this.hold, p.alt, 500, 500); else if (this.ver === 'VS') vs = vsTo(this.alt, this.vs ?? 0, p.alt, 1000, 1000);
     else { vs = gp && !gpOk ? null : nav?.vs ?? null; }
     vs = this.cmd = slew(this.cmd, vs, dt); return { bank, vs };
+  }
+}
+
+// A kirajzolt pálca: a parancs és a gép eltérése fokban, csillapítva, hogy a magasság, a varió és az irány zaja ne rázza
+export class FdBars {
+  constructor() { this.q = null; }
+  step(dt, fd, p, tau) {
+    if (!fd) return this.q = null;
+    const v = Math.max(p.gs, 30) * NM / 3600, a = x => Math.atan2(x * FT / 60, v) / D, up = fd.vs == null ? 0 : clamp(a(fd.vs) - a(p.vs), -10, 10), roll = fd.bank - p.bank;
+    if (!this.q) return this.q = { up, roll, u1: up, r1: roll };
+    const q = this.q, k = clamp(dt / tau, 0, 1); q.u1 += (up - q.u1) * k; q.r1 += (roll - q.r1) * k; q.up += (q.u1 - q.up) * k; q.roll += (q.r1 - q.roll) * k; return q; // kétszeres szűrés
   }
 }
