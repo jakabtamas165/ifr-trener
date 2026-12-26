@@ -5,7 +5,7 @@ import { lateralCmd } from './fms.js';
 // min/max: a sebességválasztó határai, cat: javasolt megközelítési kategória. Csomó és láb/perc, a légikönyv az irányadó.
 // ga: a GA mód bólintási parancsa fokban (jet 14, dugattyús 7). Helikopternél nincs, ott emelkedési sebességet parancsol (GAVS)
 const T = (name, cruise, app, climb, vy, min, max, cat = 'A', heli = false) => ({ name, cruise, app, climb, vy, min, max, cat, heli, ga: heli ? null : cat === 'B' ? 14 : 7 });
-const GAVS = 1000;
+const GAVS = 1000, GPKEEP = 3; // elfogott siklópálya rövid kimaradásakor ennyi másodpercig nem vált módot
 export const ACFT = {
   C152: T('C 152', 95, 65, 500, 67, 50, 120), C172: T('C 172', 110, 75, 600, 75, 50, 140), C182: T('C 182', 135, 85, 800, 82, 50, 160),
   PA34: T('PA-34 Seneca', 150, 90, 1200, 89, 75, 190), AN2: T('An-2', 90, 70, 600, 75, 50, 120), BE40: T('Beechjet 400', 190, 115, 2500, 180, 105, 250, 'B'), E55P: T('Phenom 300', 190, 112, 2800, 180, 105, 250, 'B'),
@@ -31,7 +31,7 @@ const vnavCmd = (v, ia, gs, stop) => {
 const slew = (from, to, dt) => from == null || to == null ? to : from + clamp(to - from, -400 * dt, 400 * dt); // a parancs nem ugorhat
 const aoa = (c, ias) => clamp((c.app + 15 - ias) * 0.08, -2, 4); // egyszerűsített állásszög
 export class Sim {
-  constructor() { this.wind = { dir: 0, kt: 0 }; this.p = { lat: 47.5, lon: 19, alt: 3000, hdg: 0, trk: 0, gs: 100, ias: 100, vs: 0, bank: 0, pitch: 0 }; this.type = 'C172'; this.ap = true; this.lat = 'NAV'; this.ver = 'VNAV'; this.sel = { hdg: 0, alt: 3000, ias: 100, vs: 0 }; this.stick = { x: 0, y: 0 }; this.aerr = 0; this.altHold = null; this.arm = false; this.cap = new AltCap(); }
+  constructor() { this.wind = { dir: 0, kt: 0 }; this.p = { lat: 47.5, lon: 19, alt: 3000, hdg: 0, trk: 0, gs: 100, ias: 100, vs: 0, bank: 0, pitch: 0 }; this.type = 'C172'; this.ap = true; this.lat = 'NAV'; this.ver = 'VNAV'; this.sel = { hdg: 0, alt: 3000, ias: 100, vs: 0 }; this.stick = { x: 0, y: 0 }; this.aerr = 0; this.altHold = null; this.arm = false; this.cap = new AltCap(); this.gpT = 9; }
   setType(t) { const c = ACFT[t]; this.type = t; this.sel.ias = clamp(this.sel.ias, c.min, c.max); }
   // GA/GA: szárny vízszintben, emelkedő orr. Oldal- és függőleges módot utána a pilóta választ, magától csak a kiválasztott magasságot fogja el
   goAround() { this.lat = this.ver = 'GA'; this.arm = false; this.altHold = null; }
@@ -43,10 +43,11 @@ export class Sim {
     if (this.lat === 'NAV' && o.valid) bank = lateralCmd(o, p.trk, p.gs); else if (this.lat !== 'HDG') bank = 0; else bank = clamp(n180(this.sel.hdg - p.hdg) * 1.2, -20, 20);
     const ia = p.alt + this.aerr, to = (alt, up, dn) => clamp((alt - ia) * 6, -dn, up), climb = Math.max(100, c.climb * (1 - p.alt / 15000));
     if (this.ver === 'ALT' && this.arm && (o.gp?.active || Math.abs(this.sel.alt - this.altHold) > 50)) this.ver = 'VNAV'; // élesített siklópálya vagy új kiválasztott magasság
-    const onGp = this.ver === 'VNAV' && o.gp?.active, hit = this.cap.step(dt, ia, this.sel.alt);
+    const onGp = this.ver === 'VNAV' && o.gp?.active; this.gpT = onGp ? 0 : this.gpT + dt; const keep = this.ver === 'VNAV' && !onGp && o.valid && this.gpT < GPKEEP, hit = this.cap.step(dt, ia, this.sel.alt);
     // a kiválasztott magasság elérésekor ALT mód, a siklópályán nem
-    if (hit && this.ver !== 'ALT' && !onGp) this.holdAlt(this.sel.alt, this.ver === 'VNAV');
+    if (hit && this.ver !== 'ALT' && !onGp && !keep) this.holdAlt(this.sel.alt, this.ver === 'VNAV');
     if (onGp) { this.gpCap = true; vs = clamp(-p.gs * NM / 60 / FT * Math.tan(fms.app.fas.gpa * D) - o.gp.dev * 5, -sink(p.gs), 300); }
+    else if (keep) { this.gpCap = true; vs = this.fd?.vs ?? 0; }
     else if (this.ver === 'VNAV' && o.vnav) { vs = vnavCmd(o.vnav, ia, p.gs, this.sel.alt); if (this.sel.alt > ia + 20 && fms.leg.seg !== 'APP') vs = to(this.sel.alt, climb, 700); }
     else if (this.ver === 'GA') {
       const v = p.ias * (1 + 0.02 * p.alt / 1000), k = NM / 3600 / FT * 60, up = c.ga == null ? Math.min(GAVS, climb) : Math.tan((c.ga - aoa(c, p.ias)) * D) * v * k;
@@ -78,15 +79,15 @@ export function guide(o, fms, p, alt = null, gpOk = true) {
 // Élő mód: flight director üzemmódok a valódi repülőhöz, a pilóta kézzel követi. Oldal: NAV vagy HDG, függőleges: VNAV, ALT vagy VS.
 export class FlightDir {
   constructor() { this.reset(); }
-  reset() { Object.assign(this, { hdg: null, alt: null, vs: null, mode: 'NAV', ver: 'VNAV', hold: null, arm: false, ga: null, cap2: null, onGp: false, cap: new AltCap(), cmd: null }); }
+  reset() { Object.assign(this, { hdg: null, alt: null, vs: null, mode: 'NAV', ver: 'VNAV', hold: null, arm: false, ga: null, cap2: null, onGp: false, gpT: 9, cap: new AltCap(), cmd: null }); }
   holdAlt(alt, arm = false) { this.ver = 'ALT'; this.hold = alt; this.arm = arm; }
   goAround(ga = 7) { this.mode = this.ver = 'GA'; this.ga = ga; this.arm = false; this.hold = this.cap2 = null; } // GA/GA, a többi módot a pilóta választja
   step(dt, o, p, fms, gpOk = true) {
     const nav = o?.valid ? guide(o, fms, p, this.alt, gpOk) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : this.mode === 'GA' ? 0 : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
     this.onGp = false; if (p.noAlt) { this.cap.q = null; this.cmd = null; return { bank, vs: null, pitch: this.ver === 'GA' ? this.ga : null }; }
     if (this.ver === 'ALT' && this.arm && (gpc || this.alt != null && Math.abs(this.alt - this.hold) > 50)) this.ver = 'VNAV';
-    this.onGp = this.ver === 'VNAV' && gpc; const hit = this.cap.step(dt, p.alt, this.alt);
-    if (hit && this.ver !== 'ALT' && !this.onGp && !(this.ver === 'VNAV' && gp)) this.holdAlt(this.alt, this.ver === 'VNAV');
+    this.onGp = this.ver === 'VNAV' && gpc; this.gpT = this.onGp ? 0 : this.gpT + dt; const keep = this.ver === 'VNAV' && this.gpT < GPKEEP, hit = this.cap.step(dt, p.alt, this.alt);
+    if (hit && this.ver !== 'ALT' && !this.onGp && !keep && !(this.ver === 'VNAV' && gp)) this.holdAlt(this.alt, this.ver === 'VNAV');
     if (this.ver === 'GA' && this.ga != null) { // bólintási parancs, a kiválasztott magasság előtt átmegy simításba
       const d = this.alt == null ? -1 : this.alt - p.alt; if (this.cap2 !== this.alt) this.cap2 = null; if (d > 0 && d < p.vs / 6) this.cap2 = this.alt;
       if (this.cap2 == null) { this.cmd = p.vs; return { bank, vs: null, pitch: this.ga }; }

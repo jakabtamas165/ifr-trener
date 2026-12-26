@@ -3,6 +3,7 @@ import { terrainGrid } from './terrain.js'; import { LAKES } from './water.js'; 
 const LV = [[1, 0, 7000], [2, 6200, 15000], [4, 13500, 30000], [8, 27000, 60000]], LOW = [[2, 0, 9000], [4, 8000, 20000], [8, 18000, 60000]], Z = 8, R2 = 2 * 6371000 * 7 / 6;
 let F = null; const load = { ms: 0, n: 0, low: false }; // lassú készüléken durvább rács, hogy a műhorizont ne akadozzon
 export function pace(ms, L = load) { L.n++; if (L.n > 5) L.ms += (Math.min(ms, 60) - L.ms) / Math.min(L.n - 5, 40); if (L.n > 45 && L.ms > 14) L.low = true; return L.low; }
+export const coarse = () => { const was = load.low; load.low = true; return !was; }; // a képkockák ritkulnak: durvább rács; hamis, ha már az volt
 const wet = G => { // tómaszk: a cella közepe tóban van-e
   const m = new Uint8Array(G.W * G.H), X = lon => (lon - G.lon0) / (G.lon1 - G.lon0) * G.W; for (const r of LAKES) { const q = []; let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; q.push([X(x / 1e4), G.yAt(y / 1e4)]); }
     const ys = q.map(v => v[1]); for (let j = Math.max(0, Math.floor(Math.min(...ys))); j <= Math.min(G.H - 1, Math.max(...ys)); j++) { const c = [], t = j + 0.5; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if (a[1] > t !== b[1] > t) c.push(a[0] + (t - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }); c.sort((a, b) => a - b); for (let i = 0; i + 1 < c.length; i += 2) for (let k = Math.max(0, Math.ceil(c[i] - 0.5)); k + 0.5 < c[i + 1] && k < G.W; k++) m[j * G.W + k] = 1; } }
