@@ -1,4 +1,4 @@
-import { inv, offset, track, n360, n180, clamp, xy, NM, FT, D } from './geo.js';
+import { ex } from './lang.js'; import { inv, offset, track, n360, n180, clamp, xy, NM, FT, D } from './geo.js';
 import { AIRPORTS, ALL } from './data.js'; import { C } from './pfd.js';
 export const RANGES = [1, 2, 5, 10, 20, 40, 80, 150];
 export function drawMap(cv, S, M) {
@@ -8,7 +8,7 @@ export function drawMap(cv, S, M) {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0c1410'; g.fillRect(0, 0, W, H); const { p, o, fms } = S;
   const vh = S.vsd ? Math.min(140, H * 0.28) : 0, mh = H - vh, c = M.center || p || AIRPORTS.LHBP, rot = M.north || M.center ? 0 : (p?.trk ?? 0), px = Math.min(W, mh) * 0.38 / (RANGES[M.r] * NM), cx = W / 2, cy = M.center || M.north ? mh / 2 : mh * 0.62;
   const P = q => { const [e, n] = xy(c, q), a = rot * D; return [cx + (e * Math.cos(a) - n * Math.sin(a)) * px, cy - (n * Math.cos(a) + e * Math.sin(a)) * px]; }; M.inv = (x, y) => { const X = (x - cx) / px, Y = (cy - y) / px, a = rot * D; const e = X * Math.cos(a) + Y * Math.sin(a), n = Y * Math.cos(a) - X * Math.sin(a); return offset(c, n360(Math.atan2(e, n) / D), Math.hypot(e, n)); };
-  const T = (s, x, y, z = 13, col = '#fff', al = 'left') => { g.font = `600 ${z}px "Barlow Semi Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#0c1410'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+  const T = (s, x, y, z = 13, col = '#fff', al = 'left') => { s = ex(s); g.font = `600 ${z}px "Barlow Semi Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#0c1410'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
   g.save(); g.beginPath(); g.rect(0, 0, W, mh); g.clip();
   const step = [0.1, 0.25, 0.5, 1, 2][RANGES[M.r] < 6 ? 0 : RANGES[M.r] < 12 ? 1 : RANGES[M.r] < 30 ? 2 : RANGES[M.r] < 90 ? 3 : 4]; g.strokeStyle = '#1d2c24'; g.lineWidth = 1; for (let i = -9; i <= 9; i++) { const la = Math.round(c.lat / step) * step + i * step, lo = Math.round(c.lon / step) * step + i * step; g.beginPath(); g.moveTo(...P({ lat: la, lon: c.lon - 9 * step })); g.lineTo(...P({ lat: la, lon: c.lon + 9 * step })); g.moveTo(...P({ lat: c.lat - 9 * step, lon: lo })); g.lineTo(...P({ lat: c.lat + 9 * step, lon: lo })); g.stroke(); }
   if (p) { const [x, y] = P(p); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, RANGES[M.r] * NM * px, 0, 7); g.stroke(); T(RANGES[M.r] + ' NM', x + RANGES[M.r] * NM * px * 0.71 + 4, y - RANGES[M.r] * NM * px * 0.71 - 6, 13, C.cy); }
