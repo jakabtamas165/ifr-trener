@@ -1,3 +1,4 @@
+import { ENR } from './points.js';
 import { inv, offset } from './geo.js'; import { W2, addRoutes } from './sidstar.js';
 import { FIELDS } from './fields.js'; import { dms } from './dms.js'; import { addConventional } from './conv.js';
 // Forrás: AIP Hungary (HungaroControl), hatályos 2026-11-26. Kézzel átírva a térképek kódtáblájából,
@@ -69,7 +70,7 @@ const W = {
 export { dms };
 export const WPT = {};
 for (const k in W2) if (W[k]) throw new Error('kettős pont ' + k);
-for (const [id, s] of Object.entries({ ...W, ...W2 })) { const [a, b] = s.split(' '); WPT[id] = { id, lat: dms(a), lon: dms(b) }; }
+for (const [id, s] of Object.entries({ ...ENR, ...W, ...W2 })) { const [a, b] = s.split(' '); WPT[id] = { id, lat: dms(a), lon: dms(b) }; }
 // Irányra emelkedés (VM leg): 10 NM-re kitett segédpont, a folytatás radarvektor
 WPT.HDG307 = { id: 'HDG307', ...offset(WPT.RW31L, 312.4, 18520) }; WPT.HDG160 = { id: 'HDG160', ...offset(WPT.BP753, 165, 18520) };
 
