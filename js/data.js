@@ -1,4 +1,4 @@
-import { ENR, VFR, FIR } from './points.js';
+import { ENR, VFR, FIR } from './points.js'; import { MW, milAirports } from './mil.js';
 import { inv, offset } from './geo.js'; import { W2, addRoutes } from './sidstar.js';
 import { FIELDS } from './fields.js'; import { dms } from './dms.js'; import { addConventional } from './conv.js';
 // Forrás: AIP Hungary (HungaroControl), hatályos 2026-11-26. Kézzel átírva a térképek kódtáblájából,
@@ -70,8 +70,8 @@ const W = {
 export { dms };
 export const WPT = {};
 export const VRP = [];
-for (const k in W2) if (W[k]) throw new Error('kettős pont ' + k);
-for (const [id, s] of Object.entries({ ...ENR, ...Object.assign({}, ...Object.values(VFR)), ...W, ...W2 })) { const [a, b] = s.split(' '); WPT[id] = { id, lat: dms(a), lon: dms(b) }; }
+for (const k in { ...W2, ...MW }) if (W[k] || W2[k] && MW[k]) throw new Error('kettős pont ' + k);
+for (const [id, s] of Object.entries({ ...ENR, ...Object.assign({}, ...Object.values(VFR)), ...W, ...W2, ...MW })) { const [a, b] = s.split(' '); WPT[id] = { id, lat: dms(a), lon: dms(b) }; }
 for (const a in VFR) for (const id in VFR[a]) VRP.push({ ...WPT[id], apt: a }); for (const id of FIR) VRP.push({ ...WPT[id], fir: true });
 // Irányra emelkedés (VM leg): 10 NM-re kitett segédpont, a folytatás radarvektor
 WPT.HDG307 = { id: 'HDG307', ...offset(WPT.RW31L, 312.4, 18520) }; WPT.HDG160 = { id: 'HDG160', ...offset(WPT.BP753, 165, 18520) };
@@ -346,6 +346,7 @@ export const AIRPORTS = {
         'Climb to NY360 at or above 1300, turn right direct NYR, hold at or above 3000. Max 220 KIAS.'),
     ], sids: [], stars: [] },
 };
+Object.assign(AIRPORTS, milAirports(app, F, L));
 for (const [id, a] of Object.entries(AIRPORTS)) { a.id = id; WPT[id] = { id, lat: a.lat, lon: a.lon, apt: true }; }
 for (const f of FIELDS) WPT[f.id] = { id: f.id, lat: f.lat, lon: f.lon, apt: true };
 export const ALL = [...Object.values(AIRPORTS), ...FIELDS];

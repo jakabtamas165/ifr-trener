@@ -126,13 +126,13 @@ export class FMS {
     const ot = track(base, offset(base, outB, 20000), pos);
     if (h.ph === 'OUT') {
       if (ot.atk > 0 && Math.abs(n180(pos.trk - outB)) < 60) h.t += dt;
-      o.crs = outB; o.xtk = ot.xtk; o.forced = Math.abs(n180(pos.trk - outB)) > 30 ? l.hold.dir : null;
-      if (h.t >= l.hold.min * 60 || ot.atk > g.len * 1.4) { h.ph = 'IN'; h.t = 0; }
+      o.crs = outB; o.xtk = ot.xtk; if (Math.abs(n180(pos.trk - outB)) <= 30) h.rev = true; o.forced = h.rev ? null : l.hold.dir; // a kötelező irányú forduló csak egyszer: szélben a visszatérő korrekcióból nem lehet újabb teljes kör
+      if (h.t >= l.hold.min * 60 || ot.atk > g.len * 1.4) { h.ph = 'IN'; h.t = 0; h.rev = false; }
     }
     if (h.ph === 'IN') {
       const it = track(offset(l, outB, 20000), l, pos); o.crs = g.crs; o.xtk = it.xtk; o.dtg = it.len - it.atk;
-      o.forced = Math.abs(n180(pos.trk - g.crs)) > 90 ? l.hold.dir : null;
-      if (Math.abs(n180(pos.trk - g.crs)) < 60 && o.dtg <= 0) { h.ph = 'OUT'; h.t = 0; h.n++; }
+      if (Math.abs(n180(pos.trk - g.crs)) <= 90) h.rev = true; o.forced = h.rev ? null : l.hold.dir;
+      if (Math.abs(n180(pos.trk - g.crs)) < 60 && o.dtg <= 0) { h.ph = 'OUT'; h.t = 0; h.n++; h.rev = false; }
     }
     o.ph = h.ph; o.t = h.t; o.n = h.n; o.cdi = clamp(o.xtk / o.half, -1.25, 1.25); return o;
   }

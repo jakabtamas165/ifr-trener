@@ -67,5 +67,12 @@ export function addRoutes(A, WPT, offset, inv) {
   A.LHNY.stars = [mk('PERIT1A', '18R, 36L', { mv: 6 }, 'IF,PERIT,,,,,+4000', 'TF,NY101,,,320,6.3', 'TF,NY102,,,355,4.9', 'TF,NYR,,,65,6.5,+3000,210')];
   A.LHBC.sids = [mk('BKS1S', '17L', { mv: 6 }, 'CF,BC014,,O,169,,,230', 'DF,BKS,,R,,,+4000'), mk('BKS1N', '35R', { mv: 6 }, 'CF,BC019,,O,349,,,230', 'DF,BC001,,OR,,,,230', 'DF,BKS,,R,,,+4000')];
   A.LHBC.stars = [mk('BKS1A', '17L, 35R', { mv: 6 }, 'IF,BKS,,,,,+4000', 'TF,BC001,,,149,8.9,+4000,230')];
+  // ---- LHKE (katonai AIP). Minden STAR egy közölt IAF-nél ér véget.
+  const K = { mv: 5, pdg: 5 }, k24 = 'CF,KE024,,O,118,,+2500,230', k25 = 'CF,KE025,,O,118,,+4000,230', k12 = 'CF,KE012,,O,298,,+3000,210', kd = ['TF,KE020,,,346,7.9,+4000,210', 'TF,KE018,,,282,5.0,+3000,210'];
+  A.LHKE.sids = [mk('ILHAK1D', '12', K, k24, 'DF,ILHAK,,R,,,+6000'), mk('ERGUZ1D', '12', K, k24, 'DF,ERGUZ,,L,,,+6000'), mk('MAVIR1D', '12', K, k25, 'DF,MAVIR,,R'), mk('BINKU1D', '12', K, k25, 'DF,BINKU,,L'),
+    mk('ILHAK3D', '30', K, k12, 'DF,ILHAK,,L,,,+6000'), mk('ERGUZ3D', '30', K, k12, 'DF,ERGUZ,,R,,,+6000'), mk('MAVIR3D', '30', K, k12, 'DF,BUGAC,,L', 'TF,MAVIR,,,155,17.8'), mk('BINKU3D', '30', K, k12, 'DF,KE013,,L,,,+7000', 'TF,BINKU,,,85,30.1')];
+  // BUGAC3A: a térkép 16,8 NM-t ír KE010-ig, a saját koordinátái 16,2-t adnak, ezért itt nincs közölt táv
+  A.LHKE.stars = [mk('OSLEN1A', '12', V, 'IF,OSLEN', 'TF,KE023,,,258,23.0,+6000,230', 'TF,KE021,,,298,21.1,+5000,210', 'TF,KE017,,,27,5.0,+4000,210'), mk('BUGAC1A', '12', V, 'IF,BUGAC', 'TF,KE013,,,2,15.1,+6000,230', kd), mk('ILHAK1A', '12', V, 'IF,ILHAK', 'TF,KE019,,,119,13.6,+6000,230', 'TF,KE013,,,28,6.0,+6000,230', kd), mk('ERGUZ1A', '12', V, 'IF,ERGUZ', 'TF,KE013,,,200,8.2,+5000,230', 'TF,KE019,,,208,6.0,+5000,230', 'TF,KE017,,,299,10.1,+4000,210'),
+    mk('OSLEN3A', '30', V, 'IF,OSLEN', 'TF,KE011,,,275,10.7,+5000,210'), mk('BUGAC3A', '30', V, 'IF,BUGAC', 'TF,KE010,,,78,,+5000,210', 'TF,KE011,,,21,3.4,+5000,210'), mk('ILHAK3A', '30', V, 'IF,ILHAK,,,,,+7000', 'TF,KE001,,,115,13.1,+6000', 'TF,KE002,,,115,13.1,+3000,210'), mk('ERGUZ3A', '30', V, 'IF,ERGUZ,,,,,+7000', 'TF,KE008,,,134,7.3,+5000', 'TF,KE009,,,118,6.9,+3000,230')];
   for (const a of Object.values(A)) for (const s of [...a.sids, ...a.stars]) { if (s.mv) { for (const r of s.legs) if (r[4]) r[4] = String((+r[4] + s.mv) % 360); } else if (!s.rwy) s.rwy = '04R'; }
 }
