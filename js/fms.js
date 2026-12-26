@@ -8,7 +8,7 @@ export class FMS {
   setLegs(legs, i = 0) { this.legs = legs; this.activate(Math.min(i, Math.max(0, legs.length - 1))); }
   get leg() { return this.legs[this.i]; }
   activate(i, pos = null, direct = false) {
-    this.i = i; this.susp = false; this.hold = null; const l = this.legs[i]; if (!l) return;
+    this.i = i; this.vHold = null; this.vA = null; this.susp = false; this.hold = null; const l = this.legs[i]; if (!l) return;
     this.forced = l.pt === 'DF' && !direct ? l.dir : null;
     this.turned = 0; this.lastTrk = null;
     if (direct || l.gap || l.pt === 'DF' || l.pt === 'IF' || i === 0) { this.from = pos ? { ...pos } : (this.legs[i - 1] || null); this.dynamic = true; }
@@ -85,16 +85,31 @@ export class FMS {
   vertical(o, l, pos) {
     if (o.navErr) return;
     if (o.fin && (l.role === 'MAPt' || l.role === 'FAF') && !this.susp) {
-      const ang = n180(pos.trk - o.fin.crs); if (Math.abs(ang) < 60 && Math.abs(o.cdi) < 1.2) { o.gp = { alt: o.fin.gpAlt, dev: o.fin.gpDev, full: o.fin.gpFull, active: l.role === 'MAPt' || o.fin.gpDev > -o.fin.gpFull / 4, hide: this.app.conv === 'VOR' || (this.app.conv && this.kind() === 'LOC'), adv: this.app.adv || this.kind() === 'LNAV' }; }
+      const ang = n180(pos.trk - o.fin.crs); if (Math.abs(ang) < 60 && Math.abs(o.cdi) < 1.2) { o.gp = { alt: o.fin.gpAlt, dev: o.fin.gpDev, full: o.fin.gpFull, active: l.role === 'MAPt' || o.fin.gpDev > -Math.min(o.fin.gpFull / 4, pos.gs * NM / 60 / FT * Math.tan(this.app.fas.gpa * D) / 5), hide: this.app.conv === 'VOR' || (this.app.conv && this.kind() === 'LOC'), adv: this.app.adv || this.kind() === 'LNAV' }; }
     }
     // süllyedési pálya a következő magasságkorlátokhoz, 3 fokkal
     if (l.seg === 'APP' || l.seg === 'STAR' || l.seg === 'ENR') {
-      let d = o.dtg, best = Infinity, tgt = null, prev = l, floor = -Infinity;
-      for (let k = this.i; k < this.legs.length; k++) {
-        const m = this.legs[k]; if (m.seg === 'MISSED' || m.role === 'MAPt' || k > this.i && m.gap) break; if (k > this.i) d += inv(prev, m).d; prev = m;
-        if (m.lo != null) floor = Math.max(floor, m.lo); const a = m.lo ?? m.hi; if (a == null) continue; const h = a + d * GRAD / FT; if (h < best && a >= floor) { best = h; tgt = { id: m.id, alt: a, d }; }
+      // a VNAV barometrikus: a műszer szerinti magassággal számol; a távolság a ténylegesen repült, levágott íven értendő, a korlát a forduló felénél teljesül
+      const alt = pos.ind ?? pos.alt, C = [], G = this.legs, I = this.i, { r } = turnRadius(Math.max(pos.gs, 20) * NM / 3600), rad = x => Math.abs(n180(x)) * D;
+      const turn = k => { const m = G[k], n = G[k + 1]; if (!n || n.gap || m.fo || n.pt === 'HM' || m.role === 'MAPt' || k > 0 && k !== I && G[k - 1].gap) return { th: 0, e: 0 }; const c = k === I ? o.crs : k > 0 ? inv(G[k - 1], m).brg : null; if (c == null) return { th: 0, e: 0 }; const th = Math.min(rad(inv(m, n).brg - c), 150 * D); return { th, e: Math.min(r * Math.tan(th / 2), 8000) - r * th / 2 }; };
+      const ph = this.dynamic ? 0 : rad(pos.trk - o.crs), arc = ph > 0.05 && ph < 2.8 && o.xtk * n180(o.crs - pos.trk) > 0 ? Math.abs(o.xtk) * (ph - Math.sin(ph)) / (1 - Math.cos(ph)) : 0;
+      const pv = I > 0 && !this.dynamic && !l.gap && ['APP', 'STAR', 'ENR'].includes(G[I - 1].seg) ? G[I - 1] : null, pa = pv?.lo ?? pv?.hi ?? null, pt = pv ? turn(I - 1) : null, db = pa != null && pt.th && arc ? Math.max(0, r * (ph - pt.th / 2)) : 0, len = pv ? inv(pv, l).d - pt.e : 0;
+      const cap = pa != null ? pa + db * GRAD / FT : Infinity; if (!this.dynamic && this.vHold == null) { this.vHold = !(alt >= cap + 400); this.vA = this.vHold ? null : alt; } // magasabban érkezett: a tényleges magasságból számol meredekebb pályát
+      const hi = this.vA ?? pa;
+      let d = o.dtg + arc, off = 0, prev = l, floor = -Infinity, low = -Infinity, best = Infinity, tgt = null, g = GRAD;
+      for (let k = I; k < G.length; k++) {
+        const m = G[k]; if (m.seg === 'MISSED' || m.role === 'MAPt' || k > I && m.gap) break; if (k > I) { const x = inv(prev, m).d; d += x; off += x; } const { e } = turn(k); d -= e; off -= e; prev = m;
+        if (m.lo != null) low = Math.max(low, m.lo); const a = m.lo ?? m.hi; if (a != null) { // ha az előző korláttól 3 foknál meredekebb kell, legfeljebb 6 fokig azt követi
+          const raw = hi != null ? (hi - a) * FT / Math.max(len + off, 500) : 0; if (raw > 2 * GRAD && m.hi == null && this.vA == null) { d -= e; off -= e; continue; } if (m.lo != null) floor = Math.max(floor, m.lo); // ennél meredekebben csak legkisebb magasság, nem célpont
+          const gr = clamp(raw, GRAD, 2 * GRAD), h = a + Math.max(d, 0) * gr / FT; C.push({ alt: a, d }); if (h < best && a >= floor) { best = h; g = gr; tgt = { id: m.id, alt: a, d: Math.max(d, 0) }; } }
+        d -= e; off -= e;
       }
-      if (tgt) { const path = Math.max(best, floor); o.vnav = { ...tgt, path, dev: pos.alt - path, vsr: o.valid && pos.gs > 25 && pos.alt > tgt.alt ? -(pos.alt - tgt.alt) / (tgt.d / (pos.gs * NM / 3600) / 60) : 0, tod: (tgt.d - (pos.alt - tgt.alt) * FT / GRAD) }; }
+      if (tgt) { floor = low;
+        if (db && pv.lo != null) floor = Math.max(floor, pv.lo); // a forduló feléig még az előző pont korlátja él
+        const held = this.vHold !== false && cap < best, path = Math.max(held ? cap : best, floor); // az előző pont magasságán marad, amíg a következő süllyedés el nem kezdődik
+        const cont = held ? best - db * g / FT <= pa + 30 : C.some(c => c.d > tgt.d && c.alt + (c.d - tgt.d) * GRAD / FT <= tgt.alt + 30); // megállás nélkül tovább süllyed
+        o.vnav = { ...tgt, path, cont, stop: held ? pa : tgt.alt, slope: path > floor && (!held || db) ? held ? GRAD : g : 0, dev: alt - path, vsr: o.valid && pos.gs > 25 && alt > tgt.alt ? -(alt - tgt.alt) / (tgt.d / (pos.gs * NM / 3600) / 60) : 0, tod: (tgt.d - (alt - tgt.alt) * FT / GRAD) };
+      }
     }
     if (l.seg === 'SID' || l.seg === 'MISSED') { let c = Infinity; for (let k = this.i; k < this.legs.length; k++) { const m = this.legs[k]; if (m.hi != null) c = Math.min(c, m.hi); } o.ceil = c; }
   }
