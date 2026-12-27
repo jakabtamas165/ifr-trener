@@ -26,4 +26,5 @@ dialog:not([open]){display:none}dialog.poly{position:fixed;top:50%;left:0;right:
 
 tr.ed td{background:#0a3c70;text-align:start}#wpt{flex:1 1 60%}
 #lnk{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;overflow:auto;background:var(--bg)}#lnk>div{max-width:520px;margin:0 auto;padding:14px}#lnk h2{margin:0}#lnk .row{align-items:center}#lnk #lx{flex:0 0 auto}#lv{display:block;width:100%;max-height:34vh;object-fit:cover;background:#000;border-radius:6px}#lv.sm{max-height:12vh}#lq{display:block;width:min(100%,50vh);margin:10px auto;border-radius:6px}
+a.bt{display:flex;align-items:center;justify-content:center;min-height:50px;padding:6px 12px;text-align:center;font-weight:600;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:6px;text-decoration:none}
 button.arm{border:2px solid #fff;color:#fff}
