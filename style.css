@@ -25,4 +25,5 @@ tr.gap p{margin:0 0 6px}tr.gap button{width:100%}
 dialog:not([open]){display:none}dialog.poly{position:fixed;top:50%;left:0;right:0;margin:0 auto;transform:translateY(-50%);z-index:51;box-sizing:border-box}.dbg{position:fixed;top:0;right:0;bottom:0;left:0;background:#000b;z-index:50}.dbg[hidden]{display:none}.fail{position:fixed;left:12px;right:12px;top:12px;z-index:99;padding:16px;background:#7a1010;color:#fff;font-size:17px;border-radius:8px}
 
 tr.ed td{background:#0a3c70;text-align:start}#wpt{flex:1 1 60%}
+#lnk{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;overflow:auto;background:var(--bg)}#lnk>div{max-width:520px;margin:0 auto;padding:14px}#lnk h2{margin:0}#lnk .row{align-items:center}#lnk #lx{flex:0 0 auto}#lv{display:block;width:100%;max-height:34vh;object-fit:cover;background:#000;border-radius:6px}#lv.sm{max-height:12vh}#lq{display:block;width:min(100%,50vh);margin:10px auto;border-radius:6px}
 button.arm{border:2px solid #fff;color:#fff}
