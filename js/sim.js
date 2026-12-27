@@ -31,7 +31,11 @@ const vnavCmd = (v, ia, gs, stop) => {
 // Élesített VNAV: a mostani függőleges mód marad, és csak akkor adja át, amikor a gép eléri a süllyedési pályát (a siklópályát külön nézzük).
 // Alulról az simítás kezdetén, felülről 150 lábon belül. ALT-ból csak akkor, ha a kiválasztott magasság lejjebb van. A pálya fölött nem kezd magától süllyedni.
 const vnavCap = (ver, o, ia, gs, sel) => { const v = o?.valid && !o.gp?.active ? o.vnav : null; if (!v || sel != null && sel > ia - 50) return false; return v.slope > 0 ? v.dev < 150 && v.dev * 5 > -gs * NM / 60 / FT * v.slope : ver !== 'ALT' && Math.abs(v.dev) < 50; };
-export const abovePath = (d, o, ia, sel) => !!d.arm && d.ver === 'ALT' && !!o?.valid && !o.gp?.active && !!o.vnav && o.vnav.dev >= 150 && sel != null && sel <= ia - 50;
+export const abovePath = (d, o, ia, sel) => !!d.arm && d.ver === 'ALT' && !!o?.valid && (o.gp?.active ? !o.gp.hide && o.gp.dev >= o.gp.full : !!o.vnav && o.vnav.dev >= 150) && sel != null && sel <= ia - 50;
+// VS-sel vagy FLC-vel egy magasabb kiválasztott magasság felé emelkedve az élesített VNAV vár: nem viheti vissza a gépet a siklópályára
+// az élesített mód csak a siklópálya közelében fogja el azt, magasan fölötte nem
+const gpNear = g => !!g?.active && !(g.dev >= g.full);
+const climbing = (ver, vs, sel, ia) => sel != null && sel > ia - 20 && (ver === 'FLC' || ver === 'VS' && vs > 0);
 const press = d => { if (d.ver === 'VNAV') return; if (d.ver === 'GA') { d.ver = 'VNAV'; d.arm = false; } else d.arm = !d.arm; }; // második nyomásra kikapcsol
 const slew = (from, to, dt) => from == null || to == null ? to : from + clamp(to - from, -400 * dt, 400 * dt); // a parancs nem ugorhat
 const aoa = (c, ias) => clamp((c.app + 15 - ias) * 0.08, -2, 4); // egyszerűsített állásszög
@@ -48,7 +52,7 @@ export class Sim {
     // vezetési parancsok (FD akkor is, ha kézzel repülünk)
     if (this.lat === 'NAV' && o.valid) bank = lateralCmd(o, p.trk, p.gs); else if (this.lat !== 'HDG') bank = 0; else bank = clamp(n180(this.sel.hdg - p.hdg) * 1.2, -20, 20);
     const ia = p.alt + this.aerr, to = (alt, up, dn) => clamp((alt - ia) * 6, -dn, up), climb = Math.max(100, c.climb * (1 - p.alt / 15000));
-    if (this.ver === 'VNAV' || this.ver === 'GA') this.arm = false; else if (this.arm && (o.gp?.active || vnavCap(this.ver, o, ia, p.gs, this.sel.alt))) { this.ver = 'VNAV'; this.arm = false; }
+    if (this.ver === 'VNAV' || this.ver === 'GA') this.arm = false; else if (this.arm && !climbing(this.ver, this.sel.vs, this.sel.alt, ia) && (gpNear(o.gp) || vnavCap(this.ver, o, ia, p.gs, this.sel.alt))) { this.ver = 'VNAV'; this.arm = false; }
     const onGp = this.ver === 'VNAV' && o.gp?.active; this.gpT = onGp ? 0 : this.gpT + dt; const keep = this.ver === 'VNAV' && !onGp && o.valid && this.gpT < GPKEEP, hit = this.cap.step(dt, ia, this.sel.alt);
     // a kiválasztott magasság elérésekor ALT mód, a siklópályán nem
     if (hit && this.ver !== 'ALT' && !onGp && !keep) this.holdAlt(this.sel.alt, this.ver === 'VNAV' || this.arm);
@@ -92,7 +96,7 @@ export class FlightDir {
   step(dt, o, p, fms, gpOk = true) {
     const nav = o?.valid ? guide(o, fms, p, this.alt, gpOk) : null, bank = this.mode === 'HDG' ? clamp(n180(this.hdg - p.trk) * 1.2, -20, 20) : this.mode === 'GA' ? 0 : nav?.bank ?? null, gp = !!(o?.valid && o.gp?.active), gpc = gp && !o.gp.hide && gpOk;
     this.onGp = false; if (p.noAlt) { this.cap.q = null; this.cmd = null; return { bank, vs: null, pitch: this.ver === 'GA' ? this.ga : null }; }
-    if (this.ver === 'VNAV' || this.ver === 'GA') this.arm = false; else if (this.arm && (gpc || !gp && vnavCap(this.ver, o, p.alt, p.gs, this.alt))) { this.ver = 'VNAV'; this.arm = false; }
+    if (this.ver === 'VNAV' || this.ver === 'GA') this.arm = false; else if (this.arm && !climbing(this.ver, this.vs, this.alt, p.alt) && (gpc && gpNear(o.gp) || !gp && vnavCap(this.ver, o, p.alt, p.gs, this.alt))) { this.ver = 'VNAV'; this.arm = false; }
     this.onGp = this.ver === 'VNAV' && gpc; this.gpT = this.onGp ? 0 : this.gpT + dt; const keep = this.ver === 'VNAV' && this.gpT < GPKEEP, hit = this.cap.step(dt, p.alt, this.alt);
     if (hit && this.ver !== 'ALT' && !this.onGp && !keep && !(this.ver === 'VNAV' && gp)) this.holdAlt(this.alt, this.ver === 'VNAV' || this.arm);
     if (this.ver === 'GA' && this.ga != null) { // bólintási parancs, a kiválasztott magasság előtt átmegy simításba
